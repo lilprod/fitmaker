@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { EntreeGenerateur, Exercice, Seance } from '../contrats';
+import type { EntreeGenerateur, Etape, Exercice, Seance } from '../contrats';
 import { EXERCICES_FACTICES, HISTORIQUE_FACTICE, PROFIL_FACTICE } from '../exemples';
 import { creerAleatoire } from './aleatoire';
 import {
@@ -54,6 +54,20 @@ test('tous les profils, 0 à 2 zones sensibles : aucune violation, durée à ±1
 });
 
 describe('génération', () => {
+  test('commence par 10 s de préparation, comptées dans la durée mais pas dans l’échauffement', () => {
+    for (let graine = 0; graine < 50; graine++) {
+      const { etapes, dureeEstimeeSecondes } = reussir(entree({ minutesParSeance: 10 }, { graine }));
+      const secondes = (e: Etape) =>
+        e.type === 'repos' ? e.secondes : e.cible.type === 'duree' ? e.cible.secondes : e.cible.nombre * e.cible.secondesParRepetition;
+      const somme = (liste: readonly Etape[]) => liste.reduce((t, e) => t + secondes(e), 0);
+      expect(etapes[0]).toEqual({ type: 'repos', phase: 'echauffement', secondes: 10 });
+      expect(etapes[1]).toMatchObject({ type: 'exercice', phase: 'echauffement' });
+      expect(etapes.filter((e) => e.type === 'repos' && e.phase !== 'principal')).toHaveLength(1);
+      expect(somme(etapes)).toBe(dureeEstimeeSecondes);
+      expect(somme(etapes.filter((e) => e.type === 'exercice' && e.phase === 'echauffement'))).toBeGreaterThanOrEqual(120);
+    }
+  });
+
   test('même entrée, même graine : même séance ; autre graine : autre séance', () => {
     expect(genererSeance(entree())).toEqual(genererSeance(entree()));
     expect(reussir(entree()).etapes).not.toEqual(reussir(entree({}, { graine: 2 })).etapes);
@@ -162,5 +176,5 @@ test('garantir refuse toute séance fautive', () => {
   const e = entree();
   const seance = reussir(e);
   expect(garantir(seance, e)).toBe(seance);
-  expect(() => garantir({ ...seance, etapes: seance.etapes.slice(5) }, e)).toThrow(/R6/);
+  expect(() => garantir({ ...seance, etapes: seance.etapes.filter((x) => x.phase !== 'echauffement') }, e)).toThrow(/R6/);
 });

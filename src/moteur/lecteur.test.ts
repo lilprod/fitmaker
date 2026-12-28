@@ -88,6 +88,42 @@ describe('temps', () => {
   });
 });
 
+describe('préparation avant le premier exercice', () => {
+  const seance = seanceDe({ type: 'repos', phase: 'echauffement', secondes: 10 }, effort(20), repos(5), effort(20));
+
+  test('compte à rebours puis premier exercice, sans temps actif', () => {
+    const { etat, signaux } = jouer(seance, ['demarrer', 0], ...tics(0, 10_000, 250));
+    expect(signaux).toEqual(['debut 0', '3', '2', '1', 'debut 1']);
+    expect(etat).toMatchObject({ indexEtape: 1, ecouleEtapeMs: 0, actifMs: 0 });
+  });
+
+  test('pause et suspension ne la font pas avancer', () => {
+    expect(jouer(seance, ['demarrer', 0], ['pause', 4000], ['reprendre', 60_000], ['tic', 61_000]).etat).toMatchObject({
+      statut: 'en_cours', indexEtape: 0, ecouleEtapeMs: 5000,
+    });
+    expect(jouer(seance, ['demarrer', 0], ['tic', 4000], ['tic', 30_000])).toMatchObject({
+      etat: { statut: 'pause', indexEtape: 0, ecouleEtapeMs: 4000 }, signaux: ['debut 0', 'pause_automatique'],
+    });
+  });
+
+  test('passer lance l’exercice ; précédent y ramène depuis le premier exercice, pas depuis le suivant', () => {
+    const { etat } = jouer(seance, ['demarrer', 0], ['tic', 2000], ['passer', 2000]);
+    expect(etat).toMatchObject({ indexEtape: 1, actifMs: 0 });
+    const retour = (depuis: EtatLecteur) => reduireLecteur(depuis, { type: 'precedent' }, 2000).etat;
+    expect(retour(etat)).toMatchObject({ indexEtape: 0, ecouleEtapeMs: 0, resultats: [] });
+    expect(retour(retour(etat)).indexEtape).toBe(0);
+    const plusLoin = jouer(seance, ['demarrer', 0], ['passer', 0], ['passer', 0], ['passer', 0]).etat;
+    expect(retour(plusLoin).indexEtape).toBe(1);
+  });
+
+  test('remplacement pendant elle : elle continue où elle en était', () => {
+    const nouvelle = { ...seance, etapes: [seance.etapes[0]!, effort(30), ...seance.etapes.slice(2)] };
+    const { etat, signaux } = jouer(seance, ['demarrer', 0], ['pause', 6000], [{ type: 'remplacer', seance: nouvelle }, 7000]);
+    expect(etat).toMatchObject({ statut: 'pause', seance: nouvelle, indexEtape: 0, indexMinimal: 0, ecouleEtapeMs: 6000 });
+    expect(signaux).toEqual(['debut 0']);
+  });
+});
+
 describe('actions', () => {
   test('une étape en répétitions n’avance que par valider ou passer', () => {
     const seance = seanceDe(reps, reps, effort(20));

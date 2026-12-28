@@ -62,6 +62,20 @@ test('à chaque étape de séances variées : règles, passé intact, durée ten
   expect({ refus, horsDuree }).toEqual({ refus: 0, horsDuree: 0 });
 });
 
+test('gêne pendant la préparation : vise le premier exercice, la préparation reste intacte', () => {
+  for (let graine = 0; graine < 50; graine++) {
+    const e = entree({}, { graine });
+    const seance = generer(e);
+    const premier = idsApres(seance, 0)[0]!;
+    expect(exerciceConcerne(seance, 0)).toBe(premier);
+    const zone = fiche(premier).zonesSollicitees[0] ?? 'dos';
+    const apres = remplacer(seance, 0, { type: 'gene', zone }, e);
+    expect(apres.etapes[0]).toEqual(seance.etapes[0]);
+    expect(idsApres(apres, 0)).not.toContain(premier);
+    expect(verifierSeance(apres, apresGene(e, zone, premier))).toEqual([]);
+  }
+});
+
 describe('cas précis', () => {
   const P = ['principal'] as const;
   const douces = [

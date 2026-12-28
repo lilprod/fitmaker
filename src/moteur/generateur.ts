@@ -25,6 +25,8 @@ const DOUCES: Record<Profil['minutesParSeance'], { echauffement: number; retour_
   20: { echauffement: 240, retour_au_calme: 120 },
   30: { echauffement: 300, retour_au_calme: 180 },
 };
+/** Le temps de poser le téléphone. Compte dans la durée estimée, pas dans l'échauffement de R6. */
+const PREPARATION: Etape = { type: 'repos', phase: 'echauffement', secondes: 10 };
 export const MINIMUM = { echauffement: 120, retour_au_calme: 60 } as const;
 export const MOUVEMENTS_DOUX = {
   echauffement: ['mobilite', 'cardio'],
@@ -160,7 +162,7 @@ export const genererSeance: GenererSeance = (entree: EntreeGenerateur) => {
     ...classerSelonObjectif(principaux.filter((e) => !dejaVus.has(e.id)), profil.objectif),
     ...principaux.filter((e) => dejaVus.has(e.id)),
   ];
-  const budget = profil.minutesParSeance * 60 - dureeTotale(echauffement) - dureeTotale(retour);
+  const budget = profil.minutesParSeance * 60 - dureeTotale([PREPARATION, ...echauffement]) - dureeTotale(retour);
   const principal =
     classes.length < EXERCICES_MIN
       ? null
@@ -172,7 +174,7 @@ export const genererSeance: GenererSeance = (entree: EntreeGenerateur) => {
   if (!principal || manquants.size > 0) {
     return { ok: false, raison: 'catalogue_insuffisant', mouvementsManquants: [...manquants] };
   }
-  const etapes = numeroterSeries([...echauffement, ...principal, ...retour]);
+  const etapes = numeroterSeries([PREPARATION, ...echauffement, ...principal, ...retour]);
   const seance = {
     id: `seance-${dateLocale}-${graine}`,
     dateLocale,

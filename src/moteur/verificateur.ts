@@ -133,7 +133,8 @@ export function verifierSeance(
     }
   });
 
-  const premiere = etapes[0];
+  // Un repos de préparation peut précéder l'échauffement ; il n'en fait pas partie.
+  const premiere = etapes[0]?.type === 'repos' && etapes[0].phase === 'echauffement' ? etapes[1] : etapes[0];
   const derniere = etapes.at(-1);
   if (!ecourtee && (premiere?.type !== 'exercice' || premiere.phase !== 'echauffement')) {
     signaler('R6', null, 'la séance ne commence pas par un échauffement');

@@ -92,6 +92,14 @@ describe('chaque règle cassée volontairement est refusée, et elle seule', () 
   });
 });
 
+test('R6 : la préparation est admise avant l’échauffement, sans compter dans ses 2 minutes', () => {
+  const preparation: Etape = { type: 'repos', phase: 'echauffement', secondes: 10 };
+  expect(verifier(seanceDe([preparation, ...ECHAUFFEMENT, ...BASE, ...RETOUR]))).toEqual([]);
+  expect(verifier(seanceDe([{ ...preparation, secondes: 90 }, ...etape('marche', 'echauffement'), ...BASE, ...RETOUR]))).toEqual(['R6']);
+  expect(verifier(seanceDe([preparation, preparation, ...ECHAUFFEMENT, ...BASE, ...RETOUR]))).toEqual(['R6']);
+  expect(verifier(seanceDe([preparation, ...BASE, ...RETOUR]))).toEqual(['R6']);
+});
+
 describe('structure', () => {
   const principal = (changement: Partial<Extract<Etape, { type: 'exercice' }>>) => {
     const [gainage] = etape('gainage-debout', 'principal');
