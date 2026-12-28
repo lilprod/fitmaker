@@ -1,12 +1,14 @@
 /**
- * Contrôle indépendant des règles R1 à R8 (docs/SANTE_SECURITE.md, section 2).
+ * Contrôle indépendant des règles R1 à R8 et de la progression (docs/SANTE_SECURITE.md, sections 2 et 3).
  * N'importe que des types : aucun filtre ni calcul du générateur, pour qu'une même erreur
  * ne passe pas deux fois.
  */
-import type { DateLocale, EntreeGenerateur, Etape, Exercice, Phase, Seance, ZoneSensible } from '../contrats';
+import type {
+  DateLocale, EntreeGenerateur, Etape, Exercice, Phase, Seance, SeanceRealisee, ZoneSensible,
+} from '../contrats';
 
 export interface Violation {
-  regle: 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'structure';
+  regle: 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'progression' | 'structure';
   /** Null si la faute concerne la séance entière. */
   indexEtape: number | null;
   message: string;
@@ -33,12 +35,113 @@ function secondes(etape: Etape): number {
   return cible.type === 'repetitions' ? cible.secondesParRepetition * cible.nombre : cible.secondes;
 }
 
+// ── Progression : le volume est la part de la séance passée à l'effort, repos exclus. ──
+
+/** Sous 15 %, le volume n'a plus à baisser ; les arrondis de calcul sont tolérés. */
+const VOLUME_PLANCHER = 0.15;
+const ARRONDI = 1e-9;
+
+function volume(etapes: readonly Etape[]): number {
+  let effort = 0;
+  let total = 0;
+  for (const etape of etapes) {
+    total += secondes(etape);
+    if (etape.type === 'exercice' && etape.phase === 'principal') effort += secondes(etape);
+  }
+  return effort / total;
+}
+
+/** Volume d'une séance passée. NaN si elle ne permet pas de comparer : gêne, ou effort presque nul. */
+function volumePasse(passee: SeanceRealisee): number {
+  const v = volume(passee.seance.etapes);
+  return passee.genes.length > 0 || v < 0.1 ? NaN : v;
+}
+
+/** Vrai si plus de 14 jours séparent `date` de la dernière séance terminée parmi les `n` premières. */
+function apresAbsence(passees: readonly SeanceRealisee[], n: number, date: DateLocale): boolean {
+  let i = n - 1;
+  while (i >= 0 && passees[i]!.statut !== 'terminee') i--;
+  return i >= 0 && !(numeroDeJour(date) - numeroDeJour(passees[i]!.dateLocale) <= 14);
+}
+
+/** Volume établi par ces séances. NaN si aucune ne permet de comparer. */
+function volumeEtabli(passees: readonly SeanceRealisee[]): number {
+  return passees.reduce((herite, passee, i) => {
+    const terminee = passee.statut === 'terminee';
+    const absence = apresAbsence(passees, i, passee.dateLocale);
+    // Essai abandonné après une absence : son volume était déjà réduit de 30 %, il ne l'est pas deux fois.
+    const v = volumePasse(passee) / (absence && !terminee ? 0.7 : 1);
+    const permis = absence && terminee ? 0.7 * herite : herite;
+    if (passee.ressenti === 'trop_dur') return 0.9 * (Number.isNaN(permis) ? v : permis);
+    if (Number.isNaN(v)) return permis;
+    if (Number.isNaN(herite) || (absence && terminee)) return v;
+    return terminee ? Math.max(herite, v) : herite;
+  }, NaN);
+}
+
+/** « Trop facile » deux fois de suite, sans rien qui invite à la prudence. */
+function hausseMeritee(seance: Seance, passees: readonly SeanceRealisee[], { profil, catalogue, dateLocale }: EntreeGenerateur) {
+  let suite = 0;
+  for (let i = passees.length - 1; i >= 0; i--) {
+    const p = passees[i]!;
+    if (p.ressenti !== 'trop_facile' || p.statut !== 'terminee') break;
+    suite++;
+    if (apresAbsence(passees, i, p.dateLocale)) break;
+  }
+  if (suite === 0 || suite % 2 === 1 || apresAbsence(passees, passees.length, dateLocale) || profil.avisMedical === 'conseille') return false;
+  const aujourdhui = numeroDeJour(dateLocale);
+  if (passees.some((p) => p.genes.length > 0 && proches(numeroDeJour(p.dateLocale), aujourdhui))) return false;
+
+  const niveauDe = (etapes: readonly Etape[]) => {
+    let niveau = 0;
+    for (const e of etapes) {
+      if (e.type === 'repos' || e.phase !== 'principal') continue;
+      niveau = Math.max(niveau, catalogue.find((x) => x.id === e.exerciceId)?.niveau ?? 0);
+    }
+    return niveau;
+  };
+  const deux = passees.slice(-2);
+  const vraimentFaites = deux.every((p) => {
+    const reste = p.seance.etapes.map((e, i) =>
+      p.resultats.some((x) => x.indexEtape === i && x.resultat === 'faite') ? e : ({ ...e, phase: 'echauffement' } as Etape));
+    return volume(reste) >= 0.85 * volumePasse(p);
+  });
+  const dureeDe = (etapes: readonly Etape[]) => etapes.reduce((t, e) => t + secondes(e), 0);
+  // Un seul levier : ni exercices plus durs, ni séance nettement plus longue en même temps.
+  return vraimentFaites
+    && niveauDe(seance.etapes) <= Math.max(...deux.map((p) => niveauDe(p.seance.etapes)))
+    && dureeDe(seance.etapes) <= 1.25 * dureeDe(deux[1]!.seance.etapes);
+}
+
+/** Message de faute, ou null si le volume convient. */
+function controlerProgression(seance: Seance, entree: EntreeGenerateur): string | null {
+  // Une gêne notée en cours de route met déjà cette séance dans l'historique.
+  const passees = entree.historique.filter((p) => p.seance.id !== seance.id);
+  const actuel = volume(seance.etapes);
+  const trop = (borne: number) => actuel > Math.max(VOLUME_PLANCHER, borne) + ARRONDI;
+  const etabli = volumeEtabli(passees);
+  const pourcent = (x: number) => `${(100 * x).toFixed(1)} %`;
+
+  if (apresAbsence(passees, passees.length, entree.dateLocale)) {
+    const faite = volumePasse(passees.findLast((p) => p.statut === 'terminee')!);
+    return trop(0.7 * etabli) || trop(0.7 * faite) ? `volume ${pourcent(actuel)} après une absence, au-dessus de 70 % de ${pourcent(etabli)}` : null;
+  }
+  const derniere = passees.at(-1);
+  if (derniere?.ressenti === 'trop_dur' && trop(0.9 * volumePasse(derniere))) {
+    return `volume ${pourcent(actuel)} après une séance trop dure à ${pourcent(volumePasse(derniere))}`;
+  }
+  if (!trop(etabli)) return null;
+  const merite = hausseMeritee(seance, passees, entree);
+  if (merite && !trop(1.1 * volumePasse(derniere!))) return null;
+  return `volume ${pourcent(actuel)}, ${merite ? 'plus de 10 % au-dessus de' : 'hausse non permise depuis'} ${pourcent(etabli)}`;
+}
+
 /**
  * Liste toutes les fautes ; vide si la séance est conforme.
  * `depuisEtape` : pour une séance modifiée en cours de route, les étapes déjà vécues ne sont
  * plus jugées une à une, mais comptent toujours pour l'échauffement et l'alternance.
  * `ecourtee` : l'échauffement et la partie principale ont pu être interrompus ; en échange, il ne
- * doit plus rester que du retour au calme à partir de `depuisEtape`.
+ * doit plus rester que du retour au calme à partir de `depuisEtape`. Sa progression n'est pas jugée.
  */
 export function verifierSeance(
   seance: Seance,
@@ -145,6 +248,11 @@ export function verifierSeance(
   if (!ecourtee && temps.echauffement < 120) signaler('R6', null, `échauffement de ${temps.echauffement} s`);
   if (temps.retour_au_calme < 60) signaler('R6', null, `retour au calme de ${temps.retour_au_calme} s`);
   if (!ecourtee && temps.principal === 0) signaler('structure', null, 'aucun exercice principal');
+
+  if (!ecourtee) {
+    const faute = controlerProgression(seance, entree);
+    if (faute) signaler('progression', null, faute);
+  }
 
   const total = etapes.reduce((somme, etape) => somme + secondes(etape), 0);
   if (Math.abs(total - seance.dureeEstimeeSecondes) > 0.5) {

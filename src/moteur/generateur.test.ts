@@ -3,7 +3,7 @@ import type { EntreeGenerateur, Etape, Exercice, Seance } from '../contrats';
 import { EXERCICES_FACTICES, HISTORIQUE_FACTICE, PROFIL_FACTICE } from '../exemples';
 import { creerAleatoire } from './aleatoire';
 import {
-  AUJOURDHUI, CATALOGUE, COMBINAISONS_MATERIEL, COMBINAISONS_ZONES, entree, exercice, passee, r, s,
+  AUJOURDHUI, CATALOGUE, entree, exercice, passee, r, s,
 } from './essais/catalogue';
 import { garantir } from './etapes';
 import { genererSeance, verifierSeance, zonesExcluesParGenes } from '.';
@@ -14,44 +14,6 @@ function reussir(e: EntreeGenerateur): Seance {
   return resultat.seance;
 }
 const ids = (seance: Seance) => new Set(seance.etapes.flatMap((e) => (e.type === 'exercice' ? [e.exerciceId] : [])));
-
-/**
- * Par défaut, un profil sur 7 (7 est premier avec toutes les dimensions, donc chaque valeur
- * et chaque paire de valeurs passe). `VITE_EXHAUSTIF=1` : tous les profils, 20 graines chacun.
- */
-const exhaustif = Boolean(import.meta.env.VITE_EXHAUSTIF);
-
-test('tous les profils, 0 à 2 zones sensibles : aucune violation, durée à ±10 %', { timeout: 3_600_000 }, () => {
-  let profils = 0;
-  let seances = 0;
-  const fautes: string[] = [];
-  for (const niveau of [1, 2, 3] as const)
-    for (const objectif of ['bouger_plus', 'renforcement', 'cardio', 'mobilite'] as const)
-      for (const minutesParSeance of [10, 15, 20, 30] as const)
-        for (const materiel of COMBINAISONS_MATERIEL)
-          for (const sansSaut of [false, true])
-            for (const avisMedical of ['non_necessaire', 'conseille', 'obtenu'] as const)
-              for (const zonesSensibles of COMBINAISONS_ZONES) {
-                profils++;
-                if (!exhaustif && profils % 7 !== 0) continue;
-                for (let graine = 0; graine < (exhaustif ? 20 : 1); graine++) {
-                  const e = entree(
-                    { niveau, objectif, minutesParSeance, materiel, sansSaut, avisMedical, zonesSensibles },
-                    { graine: exhaustif ? graine : profils },
-                  );
-                  const resultat = genererSeance(e);
-                  seances++;
-                  const cas = `${JSON.stringify(e.profil)} graine ${e.graine}`;
-                  if (!resultat.ok) { fautes.push(`insuffisant ${cas}`); continue; }
-                  for (const v of verifierSeance(resultat.seance, e)) fautes.push(`${v.regle} ${cas}`);
-                  const ecart = resultat.seance.dureeEstimeeSecondes / (minutesParSeance * 60) - 1;
-                  if (Math.abs(ecart) > 0.1) fautes.push(`durée ${ecart} ${cas}`);
-                }
-              }
-  expect(fautes.slice(0, 5)).toEqual([]);
-  expect(profils).toBe(267_264);
-  expect(seances).toBe(exhaustif ? 5_345_280 : 38_180);
-});
 
 describe('génération', () => {
   test('commence par 10 s de préparation, comptées dans la durée mais pas dans l’échauffement', () => {

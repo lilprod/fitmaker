@@ -5,6 +5,7 @@ import { creerAleatoire, trierPar } from './aleatoire';
 import {
   type EtapeExercice, ajusterRepos, creerPassage, dureePassage, dureeTotale, garantir, numeroterSeries,
 } from './etapes';
+import { calculerProgression, respecteProgression } from './progression';
 import { alternanceRespectee, calculerLimites, estAutorise } from './regles';
 
 type Motif = Parameters<RemplacerExercice>[2];
@@ -38,19 +39,29 @@ export function decouper(etapes: readonly Etape[]): Morceau[] {
   );
 }
 
-/** Réduit la cible (de moitié au plus) pour tenir dans le temps du passage remplacé. */
-function reduireCible(cible: Cible, facteur: number): Cible {
-  const f = Math.max(0.5, facteur);
+/**
+ * Part du temps du passage remplacé que son remplaçant peut prendre. Null, le cas courant : tout ce temps,
+ * sans réduire la cible de plus de moitié. Les suivantes servent quand le volume permis est dépassé.
+ */
+const SERRAGES = [null, 1, 0.75, 0.5] as const;
+type Serrage = (typeof SERRAGES)[number];
+
+function reduireCible(cible: Cible, facteur: number, serrage: Serrage): Cible {
+  const f = serrage === null ? Math.max(0.5, facteur) : facteur;
+  const arrondir = serrage === null ? Math.round : Math.floor;
   return cible.type === 'duree'
-    ? { type: 'duree', secondes: Math.max(5, Math.round((cible.secondes * f) / 5) * 5) }
-    : { ...cible, nombre: Math.max(1, Math.round(cible.nombre * f)) };
+    ? { type: 'duree', secondes: Math.max(5, arrondir((cible.secondes * f) / 5) * 5) }
+    : { ...cible, nombre: Math.max(1, arrondir(cible.nombre * f)) };
 }
 
-function substituer(passage: readonly EtapeExercice[], phase: Phase, remplacant: Exercice): EtapeExercice[] {
+function substituer(
+  passage: readonly EtapeExercice[], phase: Phase, remplacant: Exercice, serrage: Serrage,
+): EtapeExercice[] {
   const prevu = dureeTotale(passage);
   const normal = dureePassage(remplacant);
   if (phase === 'principal') {
-    const cible = normal > prevu ? reduireCible(remplacant.cible, prevu / normal) : remplacant.cible;
+    const permis = prevu * (serrage ?? 1);
+    const cible = normal > permis ? reduireCible(remplacant.cible, permis / normal, serrage) : remplacant.cible;
     return creerPassage(remplacant, phase, cible);
   }
   // Échauffement et retour au calme ne raccourcissent jamais (R6) : on répète si besoin.
@@ -174,12 +185,12 @@ export const remplacerExercice: RemplacerExercice = (seance, indexEtape, motif, 
     });
     return alternanceRespectee([...mouvementsDebut, ...aVenir]);
   };
-  const construire = (choix: ReadonlyMap<string, Exercice>): Seance => {
+  const construire = (choix: ReadonlyMap<string, Exercice>, serrage: Serrage): Seance => {
     const aVenir = suite.flatMap((m): readonly Etape[] => {
       if (m.type === 'repos') return [m];
       const premiere = m.etapes[0]!;
       const remplacant = choix.get(cleDe(premiere));
-      return remplacant ? substituer(m.etapes, premiere.phase, remplacant) : m.etapes;
+      return remplacant ? substituer(m.etapes, premiere.phase, remplacant, serrage) : m.etapes;
     });
     const etapes = rattraperDuree(
       numeroterSeries([...debut, ...aVenir], indexEtape), indexEtape, seance.dureeEstimeeSecondes,
@@ -191,14 +202,22 @@ export const remplacerExercice: RemplacerExercice = (seance, indexEtape, motif, 
   let meilleure: Seance | null = null;
   let comparees = 0;
   const ecartDe = (s: Seance) => Math.abs(s.dureeEstimeeSecondes - seance.dureeEstimeeSecondes);
+  const progression = calculerProgression(nouvelle, seance.id, limites.niveauMax);
   /** Vrai quand la recherche peut s'arrêter. */
   const chercher = (rang: number, choix: ReadonlyMap<string, Exercice>): boolean => {
     const place = aFaire[rang];
     if (!place) {
-      const essai = construire(choix);
-      if (!meilleure || ecartDe(essai) < ecartDe(meilleure)) meilleure = essai;
       comparees++;
-      return ecartDe(meilleure) <= TOLERANCE * seance.dureeEstimeeSecondes || comparees >= SOLUTIONS_COMPAREES;
+      // Au-delà du volume permis (progression), le remplaçant est réduit davantage.
+      let essai: Seance | undefined;
+      for (const serrage of SERRAGES) {
+        essai = construire(choix, serrage);
+        if (respecteProgression(essai.etapes, progression, entree.catalogue)) break;
+        essai = undefined;
+      }
+      if (essai && (!meilleure || ecartDe(essai) < ecartDe(meilleure))) meilleure = essai;
+      return comparees >= SOLUTIONS_COMPAREES
+        || (meilleure !== null && ecartDe(meilleure) <= TOLERANCE * seance.dureeEstimeeSecondes);
     }
     const pris = new Set([...choix.values()].map((e) => e.id));
     return trierPar(place.candidats, (e) => (pris.has(e.id) ? 1 : 0)).some((candidat) => {

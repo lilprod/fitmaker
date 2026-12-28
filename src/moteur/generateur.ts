@@ -1,10 +1,11 @@
 import type {
-  EntreeGenerateur, Etape, Exercice, GenererSeance, Mouvement, Objectif, Phase, Profil,
+  Cible, EntreeGenerateur, Etape, Exercice, GenererSeance, Mouvement, Objectif, Phase, Profil,
 } from '../contrats';
 import { creerAleatoire, trierPar } from './aleatoire';
 import {
-  ajusterRepos, creerPassage, dureePassage, dureeTotale, garantir, numeroterSeries,
+  REPOS_MAX, REPOS_MIN, ajusterRepos, creerPassage, dureePassage, dureeTotale, garantir, numeroterSeries,
 } from './etapes';
+import { calculerProgression, niveauPrincipal } from './progression';
 import { alternanceRespectee, calculerLimites, estAutorise } from './regles';
 
 /** Ordre de choix des mouvements ; un mouvement cité deux fois pèse deux fois plus. */
@@ -38,10 +39,14 @@ const EXERCICES_MIN = 3;
 /** On ajoute des exercices plutôt que de dépasser 4 séries ; 5 au plus. */
 const SERIES_VOULUES = 4;
 const SERIES_MAX = 5;
-const REPOS_HABITUEL = { 1: 30, 2: 25, 3: 20 } as const;
-/** Écart accepté sur la durée demandée : idéalement 3 %, jamais plus de 10 %. */
-const ECART_IDEAL = 0.03;
+/** Un exercice n'est jamais réduit à moins de 40 % de sa cible. */
+const CIBLE_MIN = 0.4;
+/** Écart accepté sur la durée demandée, sauf baisse de volume impossible à tenir autrement. */
 const TOLERANCE = 0.1;
+/** Un essai assez proche de la durée et du volume voulus arrête la recherche. */
+const COUT_IDEAL = 0.05;
+/** Volume réduit : l'échauffement et le retour au calme s'allongent si les repos ne suffisent pas. */
+const ALLONGEMENTS = [1, 1.5, 2, 2.5];
 
 /** Échauffement ou retour au calme : on parcourt les exercices, deux tours au plus une fois le minimum atteint. */
 export function composerPhaseDouce(
@@ -75,60 +80,125 @@ function classerSelonObjectif(exercices: readonly Exercice[], objectif: Objectif
   return classes;
 }
 
-/** Enchaîne les exercices en tournant, sans jamais aligner trois fois le même mouvement (R7). */
+/**
+ * Enchaîne les exercices en tournant : le moins vu d'abord, de préférence un autre mouvement que le
+ * précédent, sans jamais aligner trois fois le même (R7).
+ */
 function enchainer(choisis: readonly Exercice[], seriesMax: number, budget: number, repos: number): Exercice[] {
   const suite: Exercice[] = [];
-  const comptes = new Map(choisis.map((e) => [e.id, 0]));
+  const comptes = choisis.map(() => 0);
   let duree = 0;
   while (duree < budget) {
     const precedent = suite.at(-1);
-    const possibles = choisis.filter(
-      (e) =>
-        e !== precedent &&
-        comptes.get(e.id)! < seriesMax &&
-        alternanceRespectee([...suite.slice(-2), e].map((x) => x.mouvement)),
-    );
-    const [suivant] = trierPar(
-      possibles,
-      (e) => 2 * comptes.get(e.id)! + (e.mouvement === precedent?.mouvement ? 1 : 0),
-    );
-    if (!suivant) break;
+    let retenu = -1;
+    let meilleur = Infinity;
+    for (let i = 0; i < choisis.length; i++) {
+      const exercice = choisis[i]!;
+      const score = 2 * comptes[i]! + (exercice.mouvement === precedent?.mouvement ? 1 : 0);
+      if (score >= meilleur || exercice === precedent || comptes[i]! >= seriesMax) continue;
+      if (!alternanceRespectee([...suite.slice(-2), exercice].map((x) => x.mouvement))) continue;
+      retenu = i;
+      meilleur = score;
+    }
+    if (retenu < 0) break;
+    const suivant = choisis[retenu]!;
     suite.push(suivant);
-    comptes.set(suivant.id, comptes.get(suivant.id)! + 1);
+    comptes[retenu]!++;
     duree += dureePassage(suivant) + repos;
   }
   return suite;
 }
 
-function composerPrincipal(
-  classes: readonly Exercice[], minutes: Profil['minutesParSeance'], budget: number, repos: number,
-): Etape[] | null {
-  const essayer = (nombre: number, seriesMax: number) => {
-    const suite = enchainer(classes.slice(0, nombre), seriesMax, budget, repos);
-    // Le dernier passage peut être de trop : les deux longueurs sont comparées.
-    return [suite, suite.slice(0, -1)].filter((s) => s.length > 0).map((passages) => {
-      const effort = passages.reduce((total, e) => total + dureePassage(e), 0);
-      const pause = ajusterRepos((budget - effort) / passages.length);
-      return { passages, pause, ecart: Math.abs(budget - effort - pause * passages.length) };
-    });
+interface Demande {
+  secondes: number;
+  /** Temps déjà pris par la préparation, l'échauffement et le retour au calme. */
+  douces: number;
+  /** Part d'effort à approcher sans la dépasser. */
+  plafond: number;
+}
+interface Essai { passages: readonly Exercice[]; cibles: ReadonlyMap<string, Cible>; pauses: readonly number[]; ecart: number }
+
+/** La même cible pour toutes les séries d'un exercice : assez réduite pour tenir dans `effortMax`, ou null. */
+function alleger(passages: readonly Exercice[], effortMax: number): { cibles: Map<string, Cible>; effort: number } | null {
+  const comptes = new Map<Exercice, number>();
+  for (const e of passages) comptes.set(e, (comptes.get(e) ?? 0) + (e.unilateral ? 2 : 1));
+  const total = passages.reduce((t, e) => t + dureePassage(e), 0);
+  const facteur = Math.max(CIBLE_MIN, Math.min(1, effortMax / total));
+  const lignes = [...comptes].map(([exercice, fois]) => {
+    const { cible } = exercice;
+    const pas = cible.type === 'duree' ? 5 : 1;
+    const pleine = cible.type === 'duree' ? cible.secondes : cible.nombre;
+    const valeur = facteur === 1 ? pleine : Math.max(Math.min(pas, pleine), Math.floor((pleine * facteur) / pas) * pas);
+    return { exercice, cible, pleine, pas, valeur, cout: fois * (cible.type === 'duree' ? 1 : cible.secondesParRepetition) };
+  });
+  let effort = lignes.reduce((t, l) => t + l.valeur * l.cout, 0);
+  if (effort > effortMax) return null;
+  // L'arrondi laisse un peu de place : on rend un pas à chaque exercice, tant que ça tient.
+  for (const ligne of trierPar(lignes, (l) => -l.pas * l.cout)) {
+    const pas = Math.min(ligne.pas, ligne.pleine - ligne.valeur);
+    if (effort + pas * ligne.cout > effortMax) continue;
+    ligne.valeur += pas;
+    effort += pas * ligne.cout;
+  }
+  const cibles = new Map(lignes.map(({ exercice, cible, valeur }) => [
+    exercice.id, cible.type === 'duree' ? { ...cible, secondes: valeur } : { ...cible, nombre: valeur },
+  ]));
+  return { cibles, effort };
+}
+
+/** Répartit le temps restant par tranches de 5 s ; les repos les plus longs viennent en dernier. */
+function repartirRepos(nombre: number, total: number): number[] {
+  const tranches = Math.round(Math.min(REPOS_MAX * nombre, Math.max(REPOS_MIN * nombre, total)) / 5);
+  const base = Math.floor(tranches / nombre);
+  return Array.from({ length: nombre }, (_, i) => 5 * (base + (i >= nombre - (tranches % nombre) ? 1 : 0)));
+}
+
+function composerPrincipal(classes: readonly Exercice[], minutes: Profil['minutesParSeance'], demande: Demande): Essai | null {
+  const { secondes, douces, plafond } = demande;
+  const budget = secondes - douces;
+  const effortVise = Math.min(plafond * secondes, budget);
+
+  const evaluer = (passages: readonly Exercice[]): { essai: Essai; cout: number } | null => {
+    // Une séance plus courte que prévu a droit à moins d'effort : on recommence avec sa vraie durée.
+    for (let effortMax = plafond * secondes; ;) {
+      const allege = alleger(passages, effortMax);
+      if (!allege) return null;
+      const pauses = repartirRepos(passages.length, budget - allege.effort);
+      const duree = douces + allege.effort + pauses.reduce((a, b) => a + b, 0);
+      if (allege.effort > plafond * duree) { effortMax = Math.min(plafond * duree, allege.effort - 1); continue; }
+      const ecart = Math.abs(secondes - duree) / secondes;
+      const reduction = 1 - allege.effort / passages.reduce((t, e) => t + dureePassage(e), 0);
+      const manque = 1 - allege.effort / effortVise;
+      return { essai: { passages, cibles: allege.cibles, pauses, ecart }, cout: 2 * ecart + manque + 0.3 * reduction };
+    }
   };
+
   const depart = Math.min(EXERCICES_VOULUS[minutes], classes.length);
   const reglages = Array.from({ length: classes.length - depart + 1 }, (_, i) => [depart + i, SERIES_VOULUES] as const);
-  // Le premier essai juste, sinon le plus proche s'il reste dans la tolérance.
-  let choisi: ReturnType<typeof essayer>[number] | undefined;
+  let choisi = null as { essai: Essai; cout: number } | null;
   for (const [nombre, seriesMax] of [...reglages, [classes.length, SERIES_MAX] as const]) {
-    for (const essai of essayer(nombre, seriesMax)) {
-      if (essai.ecart < (choisi?.ecart ?? TOLERANCE * minutes * 60)) choisi = essai;
+    const retenus = classes.slice(0, nombre);
+    const passageMoyen = retenus.reduce((t, e) => t + dureePassage(e), 0) / nombre;
+    // Le repos qui donne la bonne part d'effort, puis ses voisins.
+    const ideal = (passageMoyen * (budget - effortVise)) / effortVise;
+    for (const decalage of [0, 5, -5, 10, -10]) {
+      const suite = enchainer(retenus, seriesMax, budget, ajusterRepos(ideal + decalage));
+      // Le dernier passage peut être de trop : les deux longueurs sont comparées.
+      for (const passages of [suite, suite.slice(0, -1)]) {
+        const essai = passages.length > 0 ? evaluer(passages) : null;
+        if (essai && essai.cout < (choisi?.cout ?? Infinity)) choisi = essai;
+      }
+      if (choisi && choisi.cout <= COUT_IDEAL) return choisi.essai;
     }
-    if (choisi && choisi.ecart <= ECART_IDEAL * minutes * 60) break;
   }
-  return choisi
-    ? choisi.passages.flatMap((e) => [
-        { type: 'repos', phase: 'principal', secondes: choisi.pause } as const,
-        ...creerPassage(e, 'principal'),
-      ])
-    : null;
+  return choisi?.essai ?? null;
 }
+
+const etapesDe = ({ passages, cibles, pauses }: Essai): Etape[] =>
+  passages.flatMap((e, i) => [
+    { type: 'repos', phase: 'principal', secondes: pauses[i]! } as const,
+    ...creerPassage(e, 'principal', cibles.get(e.id)),
+  ]);
 
 /** Mouvements attendus sans aucun exercice permis ; à défaut, tous ceux qui sont attendus. */
 export function mouvementsAbsents(attendus: readonly Mouvement[], permis: readonly Exercice[]): Mouvement[] {
@@ -144,39 +214,58 @@ export const genererSeance: GenererSeance = (entree: EntreeGenerateur) => {
   const pourPhase = (phase: Phase) => permis.filter((e) => e.phases.includes(phase));
   const manquants = new Set<Mouvement>();
 
-  const composerDouce = (phase: 'echauffement' | 'retour_au_calme'): Etape[] => {
+  const composerDouce = (phase: 'echauffement' | 'retour_au_calme') => {
     const exercices = trierPar(pourPhase(phase), hasard);
     if (exercices.length === 0) {
       for (const m of mouvementsAbsents(MOUVEMENTS_DOUX[phase], exercices)) manquants.add(m);
-      return [];
+      return () => [];
     }
-    return composerPhaseDouce(exercices, phase, DOUCES[profil.minutesParSeance][phase]);
+    return (allongement: number) =>
+      composerPhaseDouce(exercices, phase, allongement * DOUCES[profil.minutesParSeance][phase]);
   };
   const echauffement = composerDouce('echauffement');
   const retour = composerDouce('retour_au_calme');
 
   // Proche du niveau de la personne, avec un peu de variété ; ce qui a servi à s'échauffer passe après.
-  const dejaVus = new Set(echauffement.map((e) => (e.type === 'exercice' ? e.exerciceId : '')));
+  const dejaVus = new Set(echauffement(1).map((e) => (e.type === 'exercice' ? e.exerciceId : '')));
   const principaux = trierPar(pourPhase('principal'), (e) => limites.niveauMax - e.niveau + 1.2 * hasard());
   const classes = [
     ...classerSelonObjectif(principaux.filter((e) => !dejaVus.has(e.id)), profil.objectif),
     ...principaux.filter((e) => dejaVus.has(e.id)),
   ];
-  const budget = profil.minutesParSeance * 60 - dureeTotale([PREPARATION, ...echauffement]) - dureeTotale(retour);
-  const principal =
-    classes.length < EXERCICES_MIN
-      ? null
-      : composerPrincipal(classes, profil.minutesParSeance, budget, REPOS_HABITUEL[limites.niveauMax as 1 | 2 | 3]);
-  if (!principal) {
-    for (const m of mouvementsAbsents([...new Set(RECETTES[profil.objectif])], principaux)) manquants.add(m);
-  }
+  const id = `seance-${dateLocale}-${graine}`;
+  const progression = calculerProgression(entree, id, limites.niveauMax);
 
-  if (!principal || manquants.size > 0) {
+  const composer = (plafond: number): Etape[] | null => {
+    if (classes.length < EXERCICES_MIN || manquants.size > 0) return null;
+    let proche: { etapes: Etape[]; ecart: number } | null = null;
+    for (const allongement of progression.reduit ? ALLONGEMENTS : [1]) {
+      const avant = [PREPARATION, ...echauffement(allongement)];
+      const apres = retour(allongement);
+      const essai = composerPrincipal(classes, profil.minutesParSeance, {
+        secondes: profil.minutesParSeance * 60, douces: dureeTotale(avant) + dureeTotale(apres), plafond,
+      });
+      if (essai && essai.ecart < (proche?.ecart ?? Infinity)) {
+        proche = { etapes: [...avant, ...etapesDe(essai), ...apres], ecart: essai.ecart };
+      }
+      if (proche && proche.ecart <= TOLERANCE) return proche.etapes;
+    }
+    // Volume réduit : plutôt une séance plus courte qu'un effort trop grand.
+    return progression.reduit && proche ? proche.etapes : null;
+  };
+  const { hausse } = progression;
+  let toutes = hausse && composer(hausse.plafond);
+  if (!toutes || niveauPrincipal(toutes, catalogue) > hausse!.niveauMax) toutes = composer(progression.plafond);
+
+  if (!toutes) {
+    if (manquants.size === 0 || classes.length < EXERCICES_MIN) {
+      for (const m of mouvementsAbsents([...new Set(RECETTES[profil.objectif])], principaux)) manquants.add(m);
+    }
     return { ok: false, raison: 'catalogue_insuffisant', mouvementsManquants: [...manquants] };
   }
-  const etapes = numeroterSeries([PREPARATION, ...echauffement, ...principal, ...retour]);
+  const etapes = numeroterSeries(toutes);
   const seance = {
-    id: `seance-${dateLocale}-${graine}`,
+    id,
     dateLocale,
     graine,
     objectif: profil.objectif,

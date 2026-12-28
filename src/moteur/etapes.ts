@@ -37,18 +37,20 @@ export const ajusterRepos = (secondes: number): number =>
  * Les étapes précédentes, déjà vécues, restent telles quelles mais comptent.
  */
 export function numeroterSeries(etapes: readonly Etape[], depuis = 0): Etape[] {
-  const cle = (e: EtapeExercice) => `${e.phase}/${e.exerciceId}`;
-  const comptes = new Map<string, number>();
+  const comptes: Record<Phase, Map<string, number>> = {
+    echauffement: new Map(), principal: new Map(), retour_au_calme: new Map(),
+  };
   const series = etapes.map((etape) => {
     if (etape.type === 'repos') return 0;
-    const compte = (comptes.get(cle(etape)) ?? 0) + (etape.cote === 'droite' ? 0 : 1);
-    comptes.set(cle(etape), compte);
+    const parExercice = comptes[etape.phase];
+    const compte = (parExercice.get(etape.exerciceId) ?? 0) + (etape.cote === 'droite' ? 0 : 1);
+    parExercice.set(etape.exerciceId, compte);
     return compte;
   });
   return etapes.map((etape, i) =>
     etape.type === 'repos' || i < depuis
       ? etape
-      : { ...etape, serie: series[i]!, series: comptes.get(cle(etape))! },
+      : { ...etape, serie: series[i]!, series: comptes[etape.phase].get(etape.exerciceId)! },
   );
 }
 

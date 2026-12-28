@@ -2,6 +2,7 @@
 export { ecourterSeance } from './ecourter';
 export { genererSeance } from './generateur';
 export { creerLecteur, reduireLecteur } from './lecteur';
+export { proposerNiveau } from './progression';
 export { zonesExcluesParGenes } from './regles';
 export { ajouterGene, exerciceConcerne, remplacerExercice } from './remplacement';
 export { verifierSeance, type Violation } from './verificateur';

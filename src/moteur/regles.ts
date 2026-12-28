@@ -3,24 +3,29 @@
  * `verificateur.ts` ne doit rien importer d'ici : il recontrôle tout à sa façon.
  */
 import type {
-  DateLocale, EntreeGenerateur, Exercice, Materiel, Mouvement, SeanceRealisee, ZoneSensible,
+  DateLocale, EntreeGenerateur, Exercice, Materiel, Mouvement, Niveau, SeanceRealisee, ZoneSensible,
 } from '../contrats';
 
 const JOURS_EXCLUSION = 14;
 
 export interface Limites {
-  niveauMax: number;
+  niveauMax: Niveau;
   sansSaut: boolean;
   materiel: ReadonlySet<Materiel>;
   zones: ReadonlySet<ZoneSensible>;
   exercicesExclus: ReadonlySet<string>;
 }
 
-/** Jours écoulés de `date` à `aujourdhui`. Date illisible : 0, donc traitée comme récente. */
-function joursDepuis(date: DateLocale, aujourdhui: DateLocale): number {
+/** Jours écoulés de `date` à `aujourdhui`. Date illisible : 0 par défaut, donc traitée comme récente. */
+export function joursDepuis(date: DateLocale, aujourdhui: DateLocale, siIllisible = 0): number {
   const jour = (d: DateLocale) => Date.parse(`${d}T00:00:00Z`) / 86_400_000;
   const ecart = jour(aujourdhui) - jour(date);
-  return Number.isNaN(ecart) ? 0 : ecart;
+  return Number.isNaN(ecart) ? siIllisible : ecart;
+}
+
+/** Gênes signalées depuis 14 jours ou moins. */
+export function genesRecentes(historique: readonly SeanceRealisee[], aujourdhui: DateLocale): SeanceRealisee['genes'] {
+  return historique.filter((s) => joursDepuis(s.dateLocale, aujourdhui) <= JOURS_EXCLUSION).flatMap((s) => s.genes);
 }
 
 /**
@@ -55,11 +60,7 @@ export function calculerLimites({ profil, historique, dateLocale }: EntreeGenera
     sansSaut: prudence || profil.sansSaut,
     materiel: new Set(profil.materiel),
     zones: new Set([...profil.zonesSensibles, ...zonesExcluesParGenes(historique, dateLocale)]),
-    exercicesExclus: new Set(
-      historique
-        .filter((s) => joursDepuis(s.dateLocale, dateLocale) <= JOURS_EXCLUSION)
-        .flatMap((s) => s.genes.map((g) => g.exerciceId)),
-    ),
+    exercicesExclus: new Set(genesRecentes(historique, dateLocale).map((g) => g.exerciceId)),
   };
 }
 

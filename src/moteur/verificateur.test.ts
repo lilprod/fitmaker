@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { EntreeGenerateur, Etape, Exercice, Phase, Seance } from '../contrats';
+import type { EntreeGenerateur, Etape, Exercice, Phase, Seance, SeanceRealisee } from '../contrats';
 import { CATALOGUE, entree, passee } from './essais/catalogue';
 import { verifierSeance, type Violation } from '.';
 
@@ -136,4 +136,105 @@ test('depuisEtape : le passé n’est plus jugé, la suite l’est toujours', ()
   expect(verifierSeance(seance, entree({}, { catalogue: sansSquat }), dernier)).toEqual([]);
   const series = avecPrincipal(...[1, 2, 3].flatMap((n) => etape('squat', 'principal', n, 3)));
   expect(verifierSeance(series, entree(), 5)).toEqual([]);
+});
+
+describe('progression, sur des séances écrites à la main', () => {
+  /** Part d'effort exacte : 210 s de phases douces, `effort` s en trois exercices, le reste en repos. Total : 600 s. */
+  const auVolume = (effort: number, id = 'main', ids = ['gainage-debout', 'marche', 'gainage-debout']): Seance => {
+    const passages = ids.flatMap((exerciceId, i): Etape[] => [
+      { type: 'repos', phase: 'principal', secondes: (390 - effort) / 3 },
+      { type: 'exercice', phase: 'principal', exerciceId, serie: i + 1, series: 3, cote: null, cible: { type: 'duree', secondes: effort / 3 } },
+    ]);
+    return { ...avecPrincipal(...passages), id };
+  };
+  type Changements = Partial<Omit<SeanceRealisee, 'seance'>> & { effort?: number };
+  let compteur = 0;
+  const passe = (dateLocale: string, { effort = 200, ...reste }: Changements = {}): SeanceRealisee => {
+    const id = `passe-${compteur++}`;
+    const seance = auVolume(effort, id);
+    return {
+      id, seance, dateLocale, statut: 'terminee', actifSecondes: 0, ressenti: 'bien', genes: [],
+      resultats: seance.etapes.map((_, indexEtape) => ({ indexEtape, resultat: 'faite' })), ...reste,
+    };
+  };
+  const juger = (effort: number, historique: SeanceRealisee[], profil: Parameters<typeof entree>[0] = {}) =>
+    verifier(auVolume(effort), entree(profil, { historique }));
+  const FAUTE = ['progression'];
+  const facile = { ressenti: 'trop_facile' } as const;
+  const deuxFaciles = [passe('2026-12-22', facile), passe('2026-12-25', facile)];
+
+  test('sans historique comparable : aucun plafond', () => {
+    expect(juger(300, [])).toEqual([]);
+    expect(juger(300, [passe('2026-12-27', { effort: 30 })])).toEqual([]);
+    expect(juger(300, [passe('2026-12-27', { genes: [{ zone: 'dos', exerciceId: 'pont' }] })])).toEqual([]);
+  });
+
+  test.each<[string, Changements]>([
+    ['bien', {}], ['sans ressenti', { ressenti: null }], ['trop facile une fois', facile],
+    ['abandonnée', { statut: 'abandonnee', ressenti: null }], ['abandonnée, trop facile', { ...facile, statut: 'abandonnee' }],
+  ])('après une séance %s : la moindre hausse est refusée', (_nom, c) => {
+    expect(juger(200, [passe('2026-12-26', c)])).toEqual([]);
+    expect(juger(203, [passe('2026-12-26', c)])).toEqual(FAUTE);
+  });
+
+  test('trop facile deux fois : 10 % acceptés, 11 % refusés', () => {
+    expect(juger(220, deuxFaciles)).toEqual([]);
+    expect(juger(222, deuxFaciles)).toEqual(FAUTE);
+  });
+
+  test('hausse refusée si un autre signal invite à la prudence', () => {
+    expect(juger(220, deuxFaciles, { avisMedical: 'conseille' })).toEqual(FAUTE);
+    expect(juger(220, [passe('2026-12-20', { genes: [{ zone: 'dos', exerciceId: 'pont' }] }), ...deuxFaciles])).toEqual(FAUTE);
+    expect(juger(220, [passe('2026-12-20', facile), ...deuxFaciles])).toEqual(FAUTE);
+    expect(juger(220, [deuxFaciles[0]!, { ...deuxFaciles[1]!, resultats: [] }])).toEqual(FAUTE);
+    expect(juger(220, [passe('2026-12-01', facile), passe('2026-12-25', facile)])).toEqual(FAUTE);
+    // Une gêne de plus de 14 jours ne compte plus.
+    expect(juger(220, [passe('2026-12-10', { genes: [{ zone: 'dos', exerciceId: 'pont' }] }), ...deuxFaciles])).toEqual([]);
+  });
+
+  test('hausse et exercices plus durs, ou séance bien plus longue : un seul levier', () => {
+    const dure = auVolume(220, 'main', ['marche', 'planche', 'marche']);
+    expect(verifier(dure, entree({}, { historique: deuxFaciles }))).toEqual(FAUTE);
+    expect(verifier({ ...dure, etapes: auVolume(200, 'main', ['marche', 'planche', 'marche']).etapes },
+      entree({}, { historique: deuxFaciles }))).toEqual([]);
+    const { etapes } = auVolume(220);
+    const longue = seanceDe([...ECHAUFFEMENT, ...etapes.slice(2, -2), ...etapes.slice(2, -2), ...RETOUR]);
+    expect(verifier(longue, entree({}, { historique: deuxFaciles }))).toContain('progression');
+  });
+
+  test('plus de 14 jours sans séance terminée : 70 % au plus', () => {
+    expect(juger(200, [passe('2026-12-14')])).toEqual([]);
+    expect(juger(140, [passe('2026-12-13')])).toEqual([]);
+    expect(juger(142, [passe('2026-12-13')])).toEqual(FAUTE);
+    expect(juger(142, [passe('illisible')])).toEqual(FAUTE);
+    // Une séance abandonnée depuis ne compte pas comme une reprise, et ne fait pas baisser deux fois.
+    const essai = passe('2026-12-26', { effort: 140, statut: 'abandonnee' });
+    expect(juger(142, [passe('2026-12-10'), essai])).toEqual(FAUTE);
+    expect(juger(140, [passe('2026-12-10'), essai])).toEqual([]);
+    // Après la reprise, on part du volume réduit.
+    expect(juger(142, [passe('2026-12-10'), passe('2026-12-26', { effort: 140 })])).toEqual(FAUTE);
+    // Reprise avec une gêne : son volume n'est pas mesuré, la baisse reste due.
+    const genee = passe('2026-12-26', { effort: 140, genes: [{ zone: 'dos', exerciceId: 'pont' }] });
+    expect(juger(142, [passe('2026-12-10'), genee])).toEqual(FAUTE);
+  });
+
+  test('trop dur : moins que la fois d’avant ; avec une absence, les deux baisses comptent', () => {
+    const dur = { ressenti: 'trop_dur' } as const;
+    expect(juger(180, [passe('2026-12-26', dur)])).toEqual([]);
+    expect(juger(183, [passe('2026-12-26', dur)])).toEqual(FAUTE);
+    // Séance trop dure plus légère que les précédentes : c'est elle qu'il faut alléger.
+    expect(juger(160, [passe('2026-12-24'), passe('2026-12-26', { ...dur, effort: 160 })])).toEqual(FAUTE);
+    expect(juger(126, [passe('2026-12-10', dur)])).toEqual([]);
+    expect(juger(129, [passe('2026-12-10', dur)])).toEqual(FAUTE);
+  });
+
+  test('sous 15 % d’effort, plus de baisse exigée ; une séance écourtée ou déjà en cours n’est pas jugée sur elle-même', () => {
+    expect(juger(90, [passe('2026-12-01', { effort: 100 })])).toEqual([]);
+    expect(juger(93, [passe('2026-12-01', { effort: 100 })])).toEqual(FAUTE);
+    const memeSeance = { ...passe('2026-12-28', { effort: 100 }), seance: auVolume(100) };
+    expect(juger(200, [memeSeance])).toEqual([]);
+    const trop = auVolume(300);
+    const e = entree({}, { historique: [passe('2026-12-26')] });
+    expect(reglesDe(verifierSeance(trop, e, trop.etapes.length - 2, true))).toEqual([]);
+  });
 });
