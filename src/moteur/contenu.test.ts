@@ -6,7 +6,8 @@ import { ajouterGene, genererSeance, remplacerExercice, verifierSeance } from '.
 
 /**
  * Catalogue réel : une séance est conforme ou refusée, jamais fautive. Les refus sont des manques
- * du catalogue, pas des erreurs du moteur ; `VITE_EXHAUSTIF=1` les affiche (20 graines au lieu de 2).
+ * du catalogue, pas des erreurs du moteur ; `VITE_EXHAUSTIF=1 npx vitest run src/moteur/contenu.test.ts --silent=false` les
+ * affiche (20 graines au lieu de 2).
  */
 test('catalogue réel : aucune séance ni aucun remplacement fautif', { timeout: 600_000 }, () => {
   const exhaustif = Boolean(import.meta.env.VITE_EXHAUSTIF);
@@ -47,7 +48,7 @@ test('catalogue réel : aucune séance ni aucun remplacement fautif', { timeout:
   expect(seances).toBeGreaterThan(0);
   expect(remplacements).toBeGreaterThan(0);
   if (exhaustif) {
-    process.stdout.write(`${seances} séances, ${remplacements} remplacements\n`);
-    for (const [cle, { nombre, manquants }] of refus) process.stdout.write(`${nombre} × ${cle} : ${[...manquants].join()}\n`);
+    console.log(`${seances} séances, ${remplacements} remplacements`);
+    for (const [cle, { nombre, manquants }] of refus) console.log(`${nombre} × ${cle} : ${[...manquants].join()}`);
   }
 });
