@@ -31,6 +31,7 @@ export async function lireGenes(depot: Depot, id: string): Promise<Genes> {
 export function creerSauvegarde(depot: Depot, onPanne: () => void) {
   let chaine: Promise<unknown> = Promise.resolve();
   let aEcrire: EtatLecteur | null = null;
+  let prevue: Promise<boolean> | null = null;
   let prevenu = false;
 
   /** `onPanne` n'est appelé qu'une fois : le répéter n'aiderait personne. */
@@ -45,19 +46,18 @@ export function creerSauvegarde(depot: Depot, onPanne: () => void) {
     chaine = resultat.catch(signaler);
     return resultat;
   }
-  const taire = () => {};
-
   return {
-    /** Séance à reprendre. Seul le dernier état en attente est écrit. */
-    etat(etat: EtatLecteur): void {
-      const dejaPrevu = aEcrire !== null;
+    /** Séance à reprendre. Seul le dernier état en attente est écrit ; faux si l'écriture échoue. */
+    etat(etat: EtatLecteur): Promise<boolean> {
       aEcrire = etat;
-      if (dejaPrevu) return;
-      ajouter(() => {
-        const dernier = aEcrire!;
-        aEcrire = null;
-        return depot.enregistrerSeanceEnCours(dernier);
-      }).catch(taire);
+      prevue ??= ajouter(() => {
+        prevue = null;
+        return depot.enregistrerSeanceEnCours(aEcrire);
+      }).then(
+        () => true,
+        () => false,
+      );
+      return prevue;
     },
     /**
      * Entrée d'historique, sans perdre les gênes déjà écrites sous le même id. Rend ce qui a été

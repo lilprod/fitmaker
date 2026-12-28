@@ -1,0 +1,15 @@
+/* Les raccourcis ne servent qu'avec un clavier : ni sur téléphone, ni sur tablette tactile. */
+.clavier {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .clavier {
+    display: block;
+  }
+}
+.accueil {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+  font-weight: var(--graisse-forte);
+}

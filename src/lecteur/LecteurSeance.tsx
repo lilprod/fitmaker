@@ -5,12 +5,16 @@ import type {
 } from '../contrats';
 import { ajouterGene, creerLecteur, exerciceConcerne, reduireLecteur, remplacerExercice } from '../moteur';
 import { CadreSeance, DialogueGene, DialogueQuitter } from '../ui';
+import { useClavier } from './clavier';
 import { DialogueSansRemplacement } from './DialogueSansRemplacement';
+import { DialogueSon } from './DialogueSon';
 import { FinSeance } from './FinSeance';
 import { chercherCalme, entreeAvecGenes, realisee, resteUnDanger, tenter } from './gene';
 import { creerSauvegarde, lireGenes, reunirGenes } from './sauvegarde';
 import { debloquerSon, jouerSon, sonDesSignaux, sonDisponible } from './sons';
 import { useVeille } from './veille';
+import { vibrer } from './vibrations';
+import { taire, useAnnonceVocale } from './voix';
 import { estPreparation, fiche, vueSeance } from './vue';
 
 const TIC_MS = 100;
@@ -22,7 +26,7 @@ const DOUBLE_APPUI_MS = 600;
 /** Retiré de lui-même dès que le son est débloqué. */
 const PAS_DE_SON = 'Pas de son pour l’instant\u00a0: suis le texte, ou touche l’écran.';
 
-type Fenetre = null | 'gene' | 'quitter' | { calme: Seance | null };
+type Fenetre = null | 'gene' | 'quitter' | 'son' | { calme: Seance | null };
 
 const estFinie = (etat: EtatLecteur) => etat.statut === 'terminee' || etat.statut === 'abandonnee';
 
@@ -43,7 +47,7 @@ export function LecteurSeance({
     reprise && !estFinie(reprise) ? ['On reprend là où tu en étais.'] : [],
   );
   const [annonceTue, setAnnonceTue] = useState('');
-  const [echec, setEchec] = useState(false);
+  const [echec, setEchec] = useState<{ gardee: boolean } | null>(null);
 
   // Les gestes et les minuteries lisent toujours le dernier état, sans attendre le rendu.
   const etatRef = useRef(etat);
@@ -52,7 +56,6 @@ export function LecteurSeance({
   const reprendreEnFermant = useRef(false);
   const finLancee = useRef(false);
   const finSignalee = useRef(false);
-  const derniersSons = useRef({ sons: true, voix: true });
 
   const avertir = (texte: string) =>
     setAvertissements((avant) => (avant.includes(texte) ? avant : [...avant, texte]));
@@ -77,11 +80,16 @@ export function LecteurSeance({
     if (signaux.some((s) => s.type === 'pause_automatique')) {
       setMessage('Séance mise en pause pendant ton absence.');
     }
+    // La voix se tait avant le compte à rebours.
+    if (signaux.some((s) => s.type === 'compte_a_rebours')) taire();
     const son = sonDesSignaux(signaux, apres.seance.etapes);
-    if (son && preferences.sons && (apres.statut === 'en_cours' || apres.statut === 'terminee')) jouerSon(son);
+    if (son && (apres.statut === 'en_cours' || apres.statut === 'terminee')) {
+      if (preferences.sons) jouerSon(son);
+      if (preferences.vibrations) vibrer(son);
+    }
 
     const tournant = action.type === 'tic' && apres.indexEtape === avant.indexEtape && apres.statut === avant.statut;
-    if (!tournant && !estFinie(apres)) sauvegarde.etat(apres);
+    if (!tournant && !estFinie(apres)) void sauvegarde.etat(apres);
     return apres;
   }
 
@@ -94,7 +102,7 @@ export function LecteurSeance({
   useEffect(() => demarrer(), []);
 
   const tic = useEffectEvent(() => agir({ type: 'tic' }));
-  const sauver = useEffectEvent(() => sauvegarde.etat(etatRef.current));
+  const sauver = useEffectEvent(() => void sauvegarde.etat(etatRef.current));
   const enCours = etat.statut === 'en_cours';
   useEffect(() => {
     if (!enCours) return;
@@ -111,10 +119,14 @@ export function LecteurSeance({
   });
   useEffect(() => {
     const visibilite = () => {
-      if (document.visibilityState === 'visible') tic(); // voit tout de suite une suspension
-      else quitterLaPage();
+      if (document.visibilityState === 'visible') return void tic(); // voit tout de suite une suspension
+      taire();
+      quitterLaPage();
     };
-    const fermeture = () => quitterLaPage();
+    const fermeture = () => {
+      taire();
+      quitterLaPage();
+    };
     document.addEventListener('visibilitychange', visibilite);
     window.addEventListener('pagehide', fermeture);
     window.addEventListener('pointerdown', debloquerSon);
@@ -129,6 +141,8 @@ export function LecteurSeance({
   }, []);
 
   /* ───── Ce que la personne doit savoir ───── */
+
+  useAnnonceVocale(etat, entree.catalogue, preferences.voix);
 
   useVeille(!estFinie(etat), () =>
     avertir('Impossible de garder l’écran allumé\u00a0: touche-le de temps en temps.'),
@@ -162,14 +176,15 @@ export function LecteurSeance({
   /* ───── Fin ───── */
 
   async function enregistrerFin() {
-    setEchec(false);
+    setEchec(null);
     const fin = etatRef.current;
-    sauvegarde.etat(fin); // si l'historique échoue, la séance reste retrouvable
+    // Si l'historique échoue, la séance finie reste là : le dépôt la sauvera avant de la remplacer.
+    const gardee = sauvegarde.etat(fin);
     let enregistree: SeanceRealisee;
     try {
       enregistree = await sauvegarde.seance(realisee(fin, genes));
     } catch {
-      setEchec(true);
+      setEchec({ gardee: await gardee });
       return;
     }
     await sauvegarde.effacer().catch(() => {});
@@ -315,21 +330,22 @@ export function LecteurSeance({
     if (reprendreEnFermant.current) avancer('reprendre');
   }
 
-  function basculerSon() {
-    debloquerSon();
-    const actif = preferences.sons || preferences.voix;
-    if (actif) derniersSons.current = { sons: preferences.sons, voix: preferences.voix };
-    onPreferences({ ...preferences, ...(actif ? { sons: false, voix: false } : derniersSons.current) });
+  function changerSons(nouvelles: typeof preferences) {
+    debloquerSon(); // dans le geste : remettre le son ou la voix doit suffire
+    onPreferences(nouvelles);
   }
 
+  useClavier(fenetre === null && !estFinie(etat), {
+    pause: () => (etatRef.current.statut === 'pause' ? avancer('reprendre') : void agir({ type: 'pause' })),
+    valider: () => {
+      if (etatRef.current.statut === 'en_cours') avancer('valider');
+    },
+    passer: () => avancer('passer'),
+    quitter,
+  });
+
   if (finie) {
-    return (
-      <FinSeance
-        echec={echec}
-        onReessayer={() => void enregistrerFin()}
-        onContinuer={() => signalerFin(realisee(etatRef.current, genes))}
-      />
-    );
+    return <FinSeance echec={echec} onReessayer={() => void enregistrerFin()} />;
   }
   // Avant le départ, `etat` est « pret » : un seul rendu, aussitôt remplacé.
   const vue = vueSeance(etat, entree.catalogue);
@@ -349,8 +365,17 @@ export function LecteurSeance({
       onPasser={() => avancer('passer')}
       {...(!enPreparation && { onTropDur: tropDur, onGene: gene })}
       onQuitter={quitter}
-      onSon={basculerSon}
+      onSon={() => {
+        debloquerSon();
+        setFenetre('son');
+      }}
     >
+      <DialogueSon
+        ouvert={fenetre === 'son'}
+        preferences={preferences}
+        onChanger={changerSons}
+        onFermer={() => setFenetre(null)}
+      />
       <DialogueGene
         ouvert={fenetre === 'gene'}
         onFermer={() => setFenetre(null)}

@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { CATALOGUE } from '../contenu';
 import type {
   Depot, EntreeGenerateur, Etape, Exercice, Phase, Preferences, ProprietesLecteurSeance, Seance, SeanceRealisee,
 } from '../contrats';
 import { creerDepotMemoire } from '../donnees';
 import { PROFIL_FACTICE } from '../exemples';
+import { CATALOGUE_ESSAI as CATALOGUE } from './essais';
 import { LecteurSeance } from './LecteurSeance';
 
 /* ───── Décor ───── */
@@ -479,13 +479,58 @@ describe('sauvegarde et reprise', () => {
     expect(await vrai.lireHistorique()).toHaveLength(1);
   });
 
-  test('stockage définitivement perdu : on peut quand même terminer', async () => {
-    depot = { ...depot, enregistrerSeance: () => Promise.reject(new Error('panne')) };
+  test('enregistrement final raté puis réussi au deuxième essai : une seule entrée', async () => {
+    const vrai = depot;
+    let essais = 0;
+    depot = {
+      ...vrai,
+      enregistrerSeance: (s) => (++essais === 1 ? Promise.reject(new Error('panne')) : vrai.enregistrerSeance(s)),
+    };
+    await ouvrir();
+    await secondes(4);
+    await appuyer('Quitter la séance');
+    await appuyer('Quitter');
+    expect(screen.getByRole('alert').textContent).toContain('n’est pas enregistrée');
+    expect(onFin).not.toHaveBeenCalled();
+    expect((await vrai.lireSeanceEnCours())!.statut).toBe('abandonnee');
+    await appuyer('Réessayer');
+    expect(onFin).toHaveBeenCalledTimes(1);
+    expect(await vrai.lireHistorique()).toEqual([onFin.mock.calls[0]![0]]);
+    expect(await vrai.lireSeanceEnCours()).toBeNull();
+  });
+
+  test('« Réessayer plus tard » : pas de `onFin`, la séance finie reste, la suivante la sauve', async () => {
+    const vrai = depot;
+    depot = { ...vrai, enregistrerSeance: () => Promise.reject(new Error('panne')) };
+    await ouvrir();
+    await secondes(4);
+    await appuyer('Quitter la séance');
+    await appuyer('Quitter');
+    await appuyer('Réessayer plus tard');
+    expect(onFin).not.toHaveBeenCalled();
+    expect(screen.getByRole('status').textContent).toContain('Séance mise de côté');
+    expect(screen.getByRole('link', { name: 'Retour à l’accueil' }).getAttribute('href')).toBe('/');
+    expect((await vrai.lireSeanceEnCours())!.seance.id).toBe('seance-essai');
+    expect(await vrai.lireHistorique()).toEqual([]);
+    // Ce que fait le dépôt quand une autre séance prend la place.
+    await vrai.enregistrerSeanceEnCours(null);
+    expect(await vrai.lireHistorique()).toMatchObject([{ id: 'seance-essai', statut: 'abandonnee' }]);
+  });
+
+  test('rien ne peut être écrit : on ne promet pas de garder la séance', async () => {
+    depot = {
+      ...depot,
+      enregistrerSeance: () => Promise.reject(new Error('panne')),
+      enregistrerSeanceEnCours: () => Promise.reject(new Error('panne')),
+    };
     await ouvrir();
     await appuyer('Quitter la séance');
     await appuyer('Quitter');
-    await appuyer('Continuer sans enregistrer');
-    expect(onFin).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert').textContent).toContain('sera perdue');
+    absent('Réessayer plus tard');
+    await appuyer('Quitter sans enregistrer');
+    expect(screen.getByRole('status').textContent).toContain('Rien n’a pu être écrit');
+    expect(onFin).not.toHaveBeenCalled();
   });
 
   test('stockage muet : la fin n’attend pas indéfiniment', async () => {

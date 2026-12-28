@@ -2,11 +2,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { CATALOGUE } from '../contenu';
 import type { EntreeGenerateur, Preferences, Seance, SeanceRealisee } from '../contrats';
 import { creerDepotMemoire } from '../donnees';
 import { PROFIL_FACTICE } from '../exemples';
 import { genererSeance } from '../moteur';
+import { CATALOGUE_ESSAI as CATALOGUE } from './essais';
 import { LecteurSeance } from './LecteurSeance';
 
 const entree: EntreeGenerateur = {
@@ -87,6 +87,10 @@ async function appuyer(nom: string) {
   await act(async () => void fireEvent.click(bouton(nom)));
   await ecouler(0);
 }
+/** Une case de la fenêtre des réglages : son nom est suivi d'une explication. */
+const case_ = (nom: string) => ({
+  click: () => act(async () => void fireEvent.click(screen.getByRole('checkbox', { name: new RegExp(`^${nom}`) }))),
+});
 async function ouvrir(seance = generee(), depart: Partial<Preferences> = {}) {
   const rendu = render(<Hote seance={seance} depart={depart} />);
   await ecouler(0);
@@ -123,8 +127,11 @@ async function jusquAuBout() {
   }
 }
 
+/** Dix minutes de séance à dérouler : sur une machine chargée, plus que le délai par défaut. */
+const SEANCE_ENTIERE = { timeout: 60_000 };
+
 // En premier : le contexte audio, une fois créé, reste pour toute la suite du fichier.
-describe('sans son ni verrou d’écran', () => {
+describe('sans son ni verrou d’écran', SEANCE_ENTIERE, () => {
   test('la séance se fait entièrement, et la personne est prévenue', async () => {
     const seance = generee();
     await ouvrir(seance);
@@ -140,7 +147,7 @@ describe('sans son ni verrou d’écran', () => {
   });
 });
 
-describe('séances du générateur', () => {
+describe('séances du générateur', SEANCE_ENTIERE, () => {
   test.each([1, 2, 3])('graine %i : de bout en bout', async (graine) => {
     const seance = generee(graine);
     await ouvrir(seance);
@@ -166,23 +173,30 @@ describe('son', () => {
     expect(notes).toEqual([990, 990, 880, 880, 880, 1320]);
   });
 
-  test('coupé : aucune note ; le bouton rend la préférence à l’appelant', async () => {
+  test('coupés depuis la fenêtre : aucune note, la séance ne s’arrête pas', async () => {
     await ouvrir();
     await appuyer('Sons et voix');
+    await case_('Sons').click();
+    await case_('Voix').click();
     expect(preferencesRecues.at(-1)).toMatchObject({ sons: false, voix: false, vibrations: true });
     expect(bouton('Sons et voix').getAttribute('aria-pressed')).toBe('false');
     notes.length = 0;
+    const avant = screen.getByRole('timer').textContent;
+    await ecouler(1000);
+    expect(screen.getByRole('timer').textContent).not.toBe(avant);
+    await appuyer('Revenir à la séance');
+    expect(screen.queryByRole('dialog')).toBeNull();
     await ecouler(60_500);
     expect(notes).toEqual([]);
-    await appuyer('Sons et voix');
-    expect(preferencesRecues.at(-1)).toMatchObject({ sons: true, voix: true });
   });
 
-  test('remis, il retrouve le réglage d’avant : une voix coupée le reste', async () => {
+  test('chaque réglage se change seul', async () => {
     await ouvrir(generee(), { voix: false });
     await appuyer('Sons et voix');
-    await appuyer('Sons et voix');
-    expect(preferencesRecues.at(-1)).toMatchObject({ sons: true, voix: false });
+    await case_('Vibrations').click();
+    expect(preferencesRecues.at(-1)).toMatchObject({ sons: true, voix: false, vibrations: false });
+    await case_('Voix').click();
+    expect(preferencesRecues.at(-1)).toMatchObject({ sons: true, voix: true, vibrations: false });
   });
 });
 

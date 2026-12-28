@@ -3,6 +3,7 @@
  * reste utilisable sans son.
  */
 import type { Etape, SignalLecteur } from '../contrats';
+import { debloquerVoix } from './voix';
 
 export type Son = 'effort' | 'repos' | 'compte' | 'mi_temps' | 'fin';
 
@@ -24,10 +25,11 @@ function creerContexte(): AudioContext | null {
 }
 
 /**
- * À appeler dans le gestionnaire d'un geste (« Commencer », « Reprendre ») : iOS n'autorise le son
- * que là. Sans effet s'il est déjà débloqué.
+ * À appeler dans le gestionnaire d'un geste (« Commencer », « Reprendre ») : iOS n'autorise le son et
+ * la voix que là. Sans effet s'ils sont déjà débloqués.
  */
 export function debloquerSon(): void {
+  debloquerVoix();
   try {
     contexte ??= creerContexte();
     if (!contexte || contexte.state === 'running') return;

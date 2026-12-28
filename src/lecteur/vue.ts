@@ -37,6 +37,27 @@ export const estPreparation = (etat: EtatLecteur): boolean =>
 
 const PREPARATION = { titre: 'Prépare-toi', consigne: 'Pose ton téléphone bien en vue.' };
 
+/**
+ * Ce que la voix dit à cette étape : pendant l'effort le nom, le côté et les consignes, sinon ce qui
+ * vient. `rappel` sert au retour d'une pause, `dureeMs` vaut null pour des répétitions.
+ */
+export function phrasesVoix(etat: EtatLecteur, catalogue: readonly Exercice[]) {
+  const { etapes } = etat.seance;
+  const index = Math.min(etat.indexEtape, etapes.length - 1);
+  const etape = etapes[index]!;
+  const montree = etapeMontree(etapes, index);
+  const { nom, consignes } = fiche(catalogue, montree.exerciceId);
+  const cote = montree.cote ? [`Côté ${montree.cote}.`] : [];
+  const exercice = [`${nom}.`, ...cote];
+  if (etape.type === 'repos') {
+    const debut = estPreparation(etat) ? PREPARATION.titre : 'Repos';
+    const toutes = [`${debut}.`, `Ensuite\u00a0: ${nom}.`, ...cote];
+    return { toutes, rappel: toutes, dureeMs: etape.secondes * 1000 };
+  }
+  const dureeMs = etape.cible.type === 'duree' ? etape.cible.secondes * 1000 : null;
+  return { toutes: [...exercice, ...consignes], rappel: exercice, dureeMs };
+}
+
 export type Vue = Pick<
   ProprietesCadreSeance,
   | 'etat' | 'pendantRepos' | 'exercice' | 'cote' | 'consigne' | 'titreRepos' | 'consigneRepos' | 'mesure' | 'serie'
