@@ -1,0 +1,155 @@
+/** Calculs de l'écran « Aujourd'hui » : séance proposée, programme, reste d'une séance interrompue. */
+import type {
+  DateLocale, EntreeGenerateur, Etape, EtatLecteur, Profil, ResultatSeance, Seance, SeanceRealisee,
+} from '../contrats';
+import { CATALOGUE } from '../contenu';
+import { genererSeance, verifierSeance } from '../moteur';
+
+export type Minutes = Profil['minutesParSeance'];
+export const DUREES: readonly Minutes[] = [10, 15, 20, 30];
+
+/** Ce que la personne a changé pour aujourd'hui seulement. */
+export interface ChoixDuJour {
+  date: DateLocale;
+  /** 0 pour la première proposition ; « une autre séance » l'augmente. */
+  variante: number;
+  minutes: Minutes | null;
+}
+
+const CLE = 'fitmaker.jour';
+
+export function lireChoix(date: DateLocale): ChoixDuJour {
+  try {
+    const lu = JSON.parse(localStorage.getItem(CLE) ?? 'null') as ChoixDuJour | null;
+    if (lu?.date === date && Number.isInteger(lu.variante)) {
+      return { date, variante: lu.variante, minutes: DUREES.includes(lu.minutes!) ? lu.minutes : null };
+    }
+  } catch {
+    // Stockage bloqué ou valeur illisible : la proposition de départ.
+  }
+  return { date, variante: 0, minutes: null };
+}
+
+export function garderChoix(choix: ChoixDuJour) {
+  try {
+    localStorage.setItem(CLE, JSON.stringify(choix));
+  } catch {
+    // Le dépôt signale de son côté que rien ne peut être enregistré.
+  }
+}
+
+/**
+ * La graine ne dépend que de la date et de la variante : la séance survit à un rechargement.
+ * Les graines déjà enregistrées sont sautées : l'identifiant d'une séance faite ne resservira pas.
+ */
+export function graineDuJour(date: DateLocale, variante: number, historique: readonly SeanceRealisee[]): number {
+  const prises = new Set(historique.map((s) => s.id));
+  let graine = Number(date.replaceAll('-', '')) * 100;
+  for (let libres = -1; ; graine += 1) {
+    if (!prises.has(`seance-${date}-${graine}`)) libres += 1;
+    if (libres === variante) return graine;
+  }
+}
+
+export interface Proposition {
+  entree: EntreeGenerateur;
+  resultat: ResultatSeance;
+}
+
+export function proposer(
+  profil: Profil, historique: readonly SeanceRealisee[], choix: ChoixDuJour,
+): Proposition {
+  const entree: EntreeGenerateur = {
+    profil: { ...profil, minutesParSeance: choix.minutes ?? profil.minutesParSeance },
+    catalogue: CATALOGUE,
+    historique,
+    dateLocale: choix.date,
+    graine: graineDuJour(choix.date, choix.variante, historique),
+  };
+  return { entree, resultat: genererSeance(entree) };
+}
+
+const signature = (seance: Seance) =>
+  seance.etapes.map((e) => (e.type === 'exercice' ? e.exerciceId : '')).join('/');
+
+/** La variante suivante qui change vraiment quelque chose, si elle existe. */
+export function autreVariante(
+  profil: Profil, historique: readonly SeanceRealisee[], choix: ChoixDuJour, actuelle: Seance,
+): ChoixDuJour {
+  for (let pas = 1; pas <= 20; pas++) {
+    const essai = { ...choix, variante: choix.variante + pas };
+    const { resultat } = proposer(profil, historique, essai);
+    if (resultat.ok && signature(resultat.seance) !== signature(actuelle)) return essai;
+  }
+  return { ...choix, variante: choix.variante + 1 };
+}
+
+/** Durées qui donnent réellement une séance avec ces réglages. */
+export function dureesPossibles(
+  profil: Profil, historique: readonly SeanceRealisee[], choix: ChoixDuJour,
+): Minutes[] {
+  return DUREES.filter((minutes) => proposer(profil, historique, { ...choix, minutes }).resultat.ok);
+}
+
+/**
+ * Une séance interrompue n'est proposée que si elle respecte encore les règles : une zone
+ * déclarée ou une gêne signalée depuis la rend caduque.
+ */
+export function repriseSure(
+  etat: EtatLecteur | null, profil: Profil, historique: readonly SeanceRealisee[],
+): EtatLecteur | null {
+  if (!etat || (etat.statut !== 'en_cours' && etat.statut !== 'pause')) return null;
+  // Le lecteur écrit une gêne dans l'historique en cours de séance, sous le même identifiant, comme
+  // « abandonnée » : seule une séance terminée ne se reprend plus.
+  if (historique.some((s) => s.id === etat.seance.id && s.statut === 'terminee')) return null;
+  const entree: EntreeGenerateur = {
+    profil,
+    catalogue: CATALOGUE,
+    historique,
+    dateLocale: etat.seance.dateLocale,
+    graine: etat.seance.graine,
+  };
+  // Une séance écourtée n'a plus que du retour au calme devant elle : second contrôle.
+  const sure = [false, true].some(
+    (ecourtee) => verifierSeance(etat.seance, entree, etat.indexEtape, ecourtee).length === 0,
+  );
+  return sure ? etat : null;
+}
+
+export function secondesRestantes(etat: EtatLecteur): number {
+  const total = etat.seance.etapes.slice(etat.indexEtape).reduce((somme, e) => {
+    if (e.type === 'repos') return somme + e.secondes;
+    const c = e.cible;
+    return somme + (c.type === 'duree' ? c.secondes : c.nombre * c.secondesParRepetition);
+  }, 0);
+  return Math.max(0, total - etat.ecouleEtapeMs / 1000);
+}
+
+export type EtapeExercice = Extract<Etape, { type: 'exercice' }>;
+
+export interface LigneProgramme {
+  exerciceId: string;
+  phase: EtapeExercice['phase'];
+  series: number;
+  etape: EtapeExercice;
+}
+
+/** Un exercice par ligne et par phase, dans l'ordre d'apparition. */
+export function programme(seance: Seance): LigneProgramme[] {
+  const lignes = new Map<string, LigneProgramme>();
+  for (const etape of seance.etapes) {
+    if (etape.type !== 'exercice') continue;
+    const cle = `${etape.phase}/${etape.exerciceId}`;
+    const ligne = lignes.get(cle);
+    // Les deux côtés d'un exercice ne comptent qu'une série.
+    const series = etape.cote === 'droite' ? (ligne?.series ?? 1) : (ligne?.series ?? 0) + 1;
+    lignes.set(cle, { exerciceId: etape.exerciceId, phase: etape.phase, series, etape: ligne?.etape ?? etape });
+  }
+  return [...lignes.values()];
+}
+
+export function dose({ series, etape }: LigneProgramme): string {
+  const c = etape.cible;
+  const base = c.type === 'duree' ? `${c.secondes} s` : `${c.nombre} fois`;
+  return `${series > 1 ? `${series} × ` : ''}${base}${etape.cote ? ' par côté' : ''}`;
+}
