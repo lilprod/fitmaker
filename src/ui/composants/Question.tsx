@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { PICTO_BOUGER } from '../pictogrammes';
 import { Vignette } from '../silhouette/Silhouette';
 import { BoutonIcone } from './Bouton';
@@ -22,8 +22,23 @@ export interface ProprietesEcranQuestion {
 /** Une question par écran. La silhouette avance sur la ligne de sol, de question en question. */
 export function EcranQuestion({ question, aide, rang, total, onRetour, pied, children }: ProprietesEcranQuestion) {
   const part = total > 0 ? rang / total : 0;
+  const titre = useRef<HTMLHeadingElement>(null);
+  const affichee = useRef(question);
+  const vientDeChanger = useRef(false);
+  // Nouvelle question : le focus va au titre. Il est ainsi lu, et le bouton suivant n'est pas validé par erreur.
+  useEffect(() => {
+    if (affichee.current === question) return;
+    affichee.current = question;
+    vientDeChanger.current = true;
+    titre.current?.focus();
+  }, [question]);
+  // Double appui : le second geste visait la question d'avant, il ne répond pas à celle-ci.
+  const filtrer = (e: MouseEvent) => {
+    if (vientDeChanger.current && e.detail > 1) e.stopPropagation();
+    else vientDeChanger.current = false;
+  };
   return (
-    <Ecran pied={pied}>
+    <Ecran pied={pied} onClickCapture={filtrer}>
       <header className={styles.tete} data-ambiance="terrain">
         <div className={styles.barre}>
           {onRetour ? <BoutonIcone icone="retour" libelle="Question précédente" onClick={onRetour} /> : <span />}
@@ -31,7 +46,9 @@ export function EcranQuestion({ question, aide, rang, total, onRetour, pied, chi
             Question {rang} sur {total}
           </p>
         </div>
-        <h1>{question}</h1>
+        <h1 ref={titre} tabIndex={-1}>
+          {question}
+        </h1>
         {aide && <div className={styles.aide}>{aide}</div>}
         <div className={styles.marcheur} style={{ '--part': part } as CSSProperties}>
           <div>

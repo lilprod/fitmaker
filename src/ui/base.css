@@ -52,13 +52,17 @@ a {
   outline: var(--contour-focus) solid var(--focus);
   outline-offset: var(--filet);
 }
+/* Titre qui reçoit le focus pour être lu : rien à actionner, pas de contour. */
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
 [hidden] {
   display: none !important;
 }
 .hors-ecran {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--filet);
+  height: var(--filet);
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;

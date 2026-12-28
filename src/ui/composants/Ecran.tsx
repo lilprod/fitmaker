@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type { MouseEvent, MouseEventHandler, ReactNode } from 'react';
 import { classes } from './classes';
 import { Icone, type NomIcone } from './Icone';
 import styles from './Ecran.module.css';
@@ -11,12 +11,14 @@ export interface ProprietesEcran {
   onglets?: ReactNode;
   /** Deux colonnes à partir de 900 px : le premier enfant reste en vue, le second défile. */
   colonnes?: boolean;
+  /** Pour intercepter un appui avant les boutons de l'écran. */
+  onClickCapture?: MouseEventHandler;
 }
 
 /** Cadre de tous les écrans hors séance : défilement, marges, encoches, tailles adaptées. */
-export function Ecran({ children, pied, onglets, colonnes }: ProprietesEcran) {
+export function Ecran({ children, pied, onglets, colonnes, onClickCapture }: ProprietesEcran) {
   return (
-    <div className={styles.ecran} data-ambiance="page">
+    <div className={styles.ecran} data-ambiance="page" onClickCapture={onClickCapture}>
       <div className={styles.cadre} data-adapte>
         <main className={classes(styles.contenu, colonnes && styles.colonnes)}>{children}</main>
         {pied && <div className={styles.pied}>{pied}</div>}
