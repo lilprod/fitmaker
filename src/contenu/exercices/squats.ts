@@ -55,7 +55,7 @@ export const SQUATS: readonly Exercice[] = [
     unilateral: false,
     cible: { type: 'repetitions', nombre: 8, secondesParRepetition: 4 },
     consignes: [
-      'Cale la chaise contre un mur et assieds-toi.',
+      'Prends une chaise stable et assieds-toi au bord.',
       'Penche le buste, pousse dans les pieds, lève-toi.',
       'Rassieds-toi doucement, sans te laisser tomber.',
     ],

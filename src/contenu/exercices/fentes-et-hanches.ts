@@ -136,7 +136,7 @@ export const FENTES_ET_HANCHES: readonly Exercice[] = [
     unilateral: true,
     cible: { type: 'repetitions', nombre: 8, secondesParRepetition: 4 },
     consignes: [
-      'Cale la chaise contre un mur.',
+      'Choisis une chaise stable, qui ne glisse pas.',
       'Pose le pied arrière sur la chaise, derrière toi.',
       'Descends tout droit en pliant le genou avant.',
       'Remonte en poussant dans le talon.',
@@ -159,7 +159,7 @@ export const FENTES_ET_HANCHES: readonly Exercice[] = [
     niveau: 3,
     impact: 'saut',
     materiel: [],
-    zonesSollicitees: ['genou', 'hanche', 'cheville'],
+    zonesSollicitees: ['dos', 'genou', 'hanche', 'cheville'],
     unilateral: false,
     cible: { type: 'repetitions', nombre: 10, secondesParRepetition: 2 },
     consignes: [

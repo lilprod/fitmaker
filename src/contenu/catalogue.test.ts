@@ -123,9 +123,9 @@ describe('couverture', () => {
 });
 
 describe('sécurité', () => {
-  test('un saut charge le genou et la cheville, et n’est jamais de niveau 1', () => {
+  test('un saut charge le dos, la hanche, le genou et la cheville, et n’est jamais de niveau 1', () => {
     for (const e of CATALOGUE.filter((x) => x.impact === 'saut')) {
-      expect(e.zonesSollicitees, e.id).toEqual(expect.arrayContaining(['genou', 'cheville']));
+      expect(e.zonesSollicitees, e.id).toEqual(expect.arrayContaining(['dos', 'hanche', 'genou', 'cheville']));
       expect(e.niveau, e.id).toBeGreaterThan(1);
     }
   });

@@ -102,7 +102,7 @@ export const ETIREMENTS: readonly Exercice[] = [
     niveau: 1,
     impact: 'sans_saut',
     materiel: ['mur'],
-    zonesSollicitees: ['genou', 'hanche', 'cheville', 'epaule', 'dos'],
+    zonesSollicitees: ['genou', 'hanche', 'cheville', 'epaule', 'poignet', 'dos'],
     unilateral: true,
     cible: { type: 'duree', secondes: 30 },
     consignes: [

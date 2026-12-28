@@ -115,7 +115,7 @@ export const CARDIO: readonly Exercice[] = [
     plusDifficileId: null,
     animation: {
       vue: 'profil',
-      images: [image(TALON_DROIT, 500), image(TALONS_APPUI, 500), image(TALON_GAUCHE, 500), image(TALONS_APPUI, 500)],
+      images: [image(TALONS_APPUI, 500), image(TALON_DROIT, 500), image(TALONS_APPUI, 500), image(TALON_GAUCHE, 500)],
     },
   },
   {
@@ -130,7 +130,7 @@ export const CARDIO: readonly Exercice[] = [
     unilateral: false,
     cible: { type: 'duree', secondes: 40 },
     consignes: [
-      'Tends une jambe sur le côté et lève les bras.',
+      'Pose un pied sur le côté et lève les bras.',
       'Reviens pieds joints, les bras en bas.',
       'Recommence de l’autre côté.',
     ],
@@ -151,7 +151,7 @@ export const CARDIO: readonly Exercice[] = [
     niveau: 2,
     impact: 'saut',
     materiel: [],
-    zonesSollicitees: ['epaule', 'genou', 'hanche', 'cheville'],
+    zonesSollicitees: ['epaule', 'dos', 'genou', 'hanche', 'cheville'],
     unilateral: false,
     cible: { type: 'duree', secondes: 40 },
     consignes: [
@@ -175,7 +175,7 @@ export const CARDIO: readonly Exercice[] = [
   },
   {
     id: 'burpee-sans-saut',
-    nom: 'Burpee sans saut',
+    nom: 'Debout, planche, debout',
     mouvement: 'cardio',
     phases: ['principal'],
     niveau: 3,

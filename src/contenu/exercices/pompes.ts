@@ -120,7 +120,7 @@ export const POMPES: readonly Exercice[] = [
     unilateral: false,
     cible: { type: 'repetitions', nombre: 8, secondesParRepetition: 3 },
     consignes: [
-      'Cale la chaise contre un mur.',
+      'Choisis une chaise stable, qui ne glisse pas.',
       'Pose les pieds dessus, les mains au sol.',
       'Descends la poitrine, puis repousse, corps droit.',
     ],
@@ -146,7 +146,7 @@ export const POMPES: readonly Exercice[] = [
     unilateral: false,
     cible: { type: 'repetitions', nombre: 8, secondesParRepetition: 3 },
     consignes: [
-      'Cale la chaise contre un mur.',
+      'Choisis une chaise stable, qui ne glisse pas.',
       'Pose les mains au bord, fesses dans le vide.',
       'Plie les coudes vers l’arrière, puis remonte.',
       'Descends peu : arrête avant que l’épaule tire.',
