@@ -1,0 +1,212 @@
+/** Ce que fournit (ou non) l'appareil : son, verrou d'écran, stockage. Et de vraies séances du moteur. */
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { CATALOGUE } from '../contenu';
+import type { EntreeGenerateur, Preferences, Seance, SeanceRealisee } from '../contrats';
+import { creerDepotMemoire } from '../donnees';
+import { PROFIL_FACTICE } from '../exemples';
+import { genererSeance } from '../moteur';
+import { LecteurSeance } from './LecteurSeance';
+
+const entree: EntreeGenerateur = {
+  profil: PROFIL_FACTICE, catalogue: CATALOGUE, historique: [], dateLocale: '2026-12-28', graine: 7,
+};
+const generee = (graine = 7): Seance => {
+  const resultat = genererSeance({ ...entree, graine });
+  if (!resultat.ok) throw new Error('séance impossible');
+  return resultat.seance;
+};
+
+/** Notes jouées : fréquence en Hz. */
+const notes: number[] = [];
+class FauxAudio {
+  state = 'suspended';
+  currentTime = 0;
+  destination = {};
+  async resume() {
+    this.state = 'running';
+  }
+  createBuffer() {
+    return {};
+  }
+  createBufferSource() {
+    return { connect() {}, start() {} };
+  }
+  createGain() {
+    return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {} };
+  }
+  createOscillator() {
+    const note = {
+      type: '', frequency: { value: 0 }, connect() {}, stop() {},
+      start: () => void notes.push(note.frequency.value),
+    };
+    return note;
+  }
+}
+
+const verrous: { released: boolean; release: () => Promise<void> }[] = [];
+const demander = vi.fn(async () => {
+  const verrou = {
+    released: false,
+    async release() {
+      verrou.released = true;
+    },
+  };
+  verrous.push(verrou);
+  return verrou;
+});
+
+let fins: SeanceRealisee[];
+let preferencesRecues: Preferences[];
+
+function Hote({ seance, depart }: { seance: Seance; depart: Partial<Preferences> }) {
+  const [preferences, setPreferences] = useState<Preferences>({
+    theme: 'gymnase', apparence: 'systeme', sons: true, voix: true, vibrations: true, ...depart,
+  });
+  const [depot] = useState(creerDepotMemoire);
+  return (
+    <LecteurSeance
+      seance={seance}
+      reprise={null}
+      entree={entree}
+      depot={depot}
+      preferences={preferences}
+      onPreferences={(p) => {
+        preferencesRecues.push(p);
+        setPreferences(p);
+      }}
+      onFin={(s) => fins.push(s)}
+    />
+  );
+}
+
+const ecouler = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+const bouton = (nom: string) => screen.getByRole('button', { name: nom });
+async function appuyer(nom: string) {
+  await act(async () => void fireEvent.click(bouton(nom)));
+  await ecouler(0);
+}
+async function ouvrir(seance = generee(), depart: Partial<Preferences> = {}) {
+  const rendu = render(<Hote seance={seance} depart={depart} />);
+  await ecouler(0);
+  return rendu;
+}
+function visibilite(valeur: DocumentVisibilityState) {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => valeur });
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-28T10:00:00'));
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  notes.length = 0;
+  verrous.length = 0;
+  demander.mockClear();
+  fins = [];
+  preferencesRecues = [];
+  visibilite('visible');
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, 'wakeLock');
+});
+
+/** Fait toute la séance comme une personne : elle ne touche que « C'est fait ». */
+async function jusquAuBout() {
+  for (let i = 0; i < 2000 && fins.length === 0; i++) {
+    await ecouler(1000);
+    const valider = screen.queryByRole('button', { name: 'C’est fait' });
+    if (valider) await appuyer('C’est fait');
+  }
+}
+
+// En premier : le contexte audio, une fois créé, reste pour toute la suite du fichier.
+describe('sans son ni verrou d’écran', () => {
+  test('la séance se fait entièrement, et la personne est prévenue', async () => {
+    const seance = generee();
+    await ouvrir(seance);
+    await ecouler(600);
+    const annonce = () => screen.getByRole('status').textContent;
+    expect(annonce()).toContain('Impossible de garder l’écran allumé');
+    await ecouler(6500);
+    expect(annonce()).toContain('Pas de son');
+    await jusquAuBout();
+    expect(fins).toHaveLength(1);
+    expect(fins[0]!.statut).toBe('terminee');
+    expect(fins[0]!.resultats).toHaveLength(seance.etapes.length);
+  });
+});
+
+describe('séances du générateur', () => {
+  test.each([1, 2, 3])('graine %i : de bout en bout', async (graine) => {
+    const seance = generee(graine);
+    await ouvrir(seance);
+    await jusquAuBout();
+    expect(fins[0]).toMatchObject({ id: seance.id, statut: 'terminee' });
+  });
+});
+
+describe('son', () => {
+  beforeEach(() => void vi.stubGlobal('AudioContext', FauxAudio));
+
+  test('départ, compte à rebours puis changement d’étape', async () => {
+    await ouvrir();
+    // Le contexte naît au montage : le premier bip peut le précéder, pas les suivants.
+    await appuyer('Pause');
+    await appuyer('Reprendre');
+    notes.length = 0;
+    // Première étape de 60 s : mi-temps, 3, 2, 1, puis le signal de l'étape suivante.
+    await ecouler(60_500);
+    expect(notes).toEqual([990, 990, 880, 880, 880, 1320]);
+  });
+
+  test('coupé : aucune note ; le bouton rend la préférence à l’appelant', async () => {
+    await ouvrir();
+    await appuyer('Sons et voix');
+    expect(preferencesRecues.at(-1)).toMatchObject({ sons: false, voix: false, vibrations: true });
+    expect(bouton('Sons et voix').getAttribute('aria-pressed')).toBe('false');
+    notes.length = 0;
+    await ecouler(60_500);
+    expect(notes).toEqual([]);
+    await appuyer('Sons et voix');
+    expect(preferencesRecues.at(-1)).toMatchObject({ sons: true, voix: true });
+  });
+
+  test('remis, il retrouve le réglage d’avant : une voix coupée le reste', async () => {
+    await ouvrir(generee(), { voix: false });
+    await appuyer('Sons et voix');
+    await appuyer('Sons et voix');
+    expect(preferencesRecues.at(-1)).toMatchObject({ sons: true, voix: false });
+  });
+});
+
+describe('verrou d’écran', () => {
+  beforeEach(() => void Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: demander } }));
+
+  test('demandé au départ, redemandé au retour, rendu à la fin', async () => {
+    await ouvrir();
+    expect(demander).toHaveBeenCalledWith('screen');
+    expect(demander).toHaveBeenCalledTimes(1);
+    // Le système reprend le verrou quand l'application passe en arrière-plan.
+    await act(async () => visibilite('hidden'));
+    verrous[0]!.released = true;
+    await act(async () => visibilite('visible'));
+    await ecouler(0);
+    expect(demander).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('status').textContent).not.toContain('écran allumé');
+    await appuyer('Quitter la séance');
+    await appuyer('Quitter');
+    expect(verrous[1]!.released).toBe(true);
+  });
+
+  test('refusé : la personne est prévenue et la séance continue', async () => {
+    demander.mockRejectedValueOnce(new Error('refus'));
+    await ouvrir();
+    expect(screen.getByRole('status').textContent).toContain('Impossible de garder l’écran allumé');
+    await ecouler(5000);
+    expect(screen.getByRole('timer')).toBeTruthy();
+  });
+});
