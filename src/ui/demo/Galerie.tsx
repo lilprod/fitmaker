@@ -3,8 +3,9 @@ import type { Decor, Preferences } from '../../contrats';
 import { CATALOGUE } from '../../contenu';
 import { EXERCICES_FACTICES } from '../../exemples';
 import {
-  appliquerTheme, Bouton, BoutonIcone, Chargement, Choix, ChoixTheme, Dialogue, Icone, LigneExercice, ListeExercices, Message,
-  Onglets, PosesCles, Segments, Semaine, Silhouette, Sol, Vignette, type NomIcone,
+  appliquerTheme, Bouton, BoutonIcone, Chargement, Choix, ChoixTheme, Dialogue, EtatVide, Filtres, GrilleExercices, Icone, ImportFichier,
+  Interrupteur, LigneExercice, LigneReglage, ListeExercices, ListeReglages, Message, Onglets, PICTO_REPOS, PosesCles, PropositionNiveau,
+  Reperes, Segments, Semaine, Silhouette, Sol, TuileExercice, Vignette, type EtatImport, type NomIcone,
 } from '../index';
 import { classes } from '../composants/classes';
 import { CERCLES, CHAT, OBJETS } from './animations';
@@ -15,7 +16,7 @@ import { MAQUETTES } from './maquettes';
 const AMBIANCES = ['page', 'carte', 'terrain', 'effort', 'repos', 'pause'] as const;
 const ICONES: readonly NomIcone[] = [
   'lecture', 'pause', 'passer', 'valide', 'fermer', 'retour', 'son', 'muet', 'alerte', 'info', 'plusFacile', 'horsLigne',
-  'aujourdhui', 'exercices', 'suivi', 'reglages',
+  'aujourdhui', 'exercices', 'suivi', 'reglages', 'suivant', 'filtrer', 'exporter', 'importer', 'effacer',
 ];
 /** Le catalogue n'a encore ni chaise ni mur : exercices factices, avec un décor. */
 const DECORS: Record<string, Decor> = {
@@ -27,6 +28,11 @@ const AVEC_DECOR = EXERCICES_FACTICES.flatMap((e) => {
   const decor = DECORS[e.id];
   return decor ? [{ ...e, animation: { ...e.animation, decor } }] : [];
 });
+const rien = () => undefined;
+const IMPORTS: readonly EtatImport[] = [
+  { type: 'pret' }, { type: 'lecture' }, { type: 'importe', seances: 26 },
+  { type: 'erreur', raison: 'Ce fichier n’est pas une sauvegarde FitMaker. Rien n’a été modifié.' },
+];
 const Cas = ({ titre, children }: { titre: string; children: ReactNode }) => (
   <div>
     <h3>{titre}</h3>
@@ -163,6 +169,50 @@ export function Galerie() {
               { id: 'd', libelle: 'Réglages', icone: 'reglages', href: '#d' },
             ]}
           />
+        </Cas>
+        <Cas titre="Filtres">
+          <Filtres
+            groupes={[
+              { id: 'a', titre: 'Matériel', options: [{ valeur: 'a', titre: 'Tapis' }, { valeur: 'b', titre: 'Chaise' }], valeurs: multiple },
+            ]}
+            resultats={multiple.length ? 12 : 54}
+            onChanger={(_, v) => setMultiple(v)}
+            onToutRetirer={() => setMultiple([])}
+          />
+        </Cas>
+        <Cas titre="Tuiles d’exercices">
+          <GrilleExercices titre="Jambes">
+            <TuileExercice nom="Demi-squat" detail="Débutant" animation={CATALOGUE[4]!.animation} onOuvrir={rien} />
+            <TuileExercice
+              nom="Relevé de bassin sur une jambe, l’autre tendue"
+              detail="Confirmé, chaise"
+              animation={CATALOGUE[7]!.animation}
+              onOuvrir={rien}
+            />
+          </GrilleExercices>
+        </Cas>
+        <Cas titre="Réglages">
+          <ListeReglages>
+            <LigneReglage titre="Durée" valeur="15 minutes" onModifier={rien} />
+            <LigneReglage titre="Matériel" valeur="Un tapis, une chaise stable, un mur dégagé, un élastique et des haltères" onModifier={rien} />
+            <Interrupteur titre="Sons" detail="Au toucher" actif={enPause} onChanger={setEnPause} />
+            <Interrupteur titre="Voix" actif onChanger={rien} />
+            <Interrupteur titre="Vibrations" detail="Ton appareil ne le permet pas" actif={false} indisponible onChanger={rien} />
+          </ListeReglages>
+        </Cas>
+        <Cas titre="Import d’une sauvegarde">
+          {IMPORTS.map((etat) => (
+            <ImportFichier key={etat.type} etat={etat} seancesActuelles={24} onFichier={rien} onConfirmer={rien} onAnnuler={rien} />
+          ))}
+        </Cas>
+        <Cas titre="Proposition de niveau, enregistrement en cours">
+          <PropositionNiveau actuel={2} propose={3} occupe onAccepter={rien} onRefuser={rien} />
+        </Cas>
+        <Cas titre="État vide, repères">
+          <EtatVide animation={PICTO_REPOS} titre="Rien ici pour l’instant" action={<Bouton variante="secondaire">Ce qui le remplit</Bouton>}>
+            Une phrase dit ce qui viendra.
+          </EtatVide>
+          <Reperes reperes={[{ valeur: 4, libelle: 'semaines de suite à ton rythme' }, { valeur: 24, libelle: 'séances depuis le début' }]} />
         </Cas>
         <Cas titre="Icones">
           <div className={styles.icones}>
