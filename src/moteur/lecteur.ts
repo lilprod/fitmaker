@@ -16,6 +16,7 @@ export const creerLecteur: CreerLecteur = (seance) => ({
   statut: 'pret',
   seance,
   indexEtape: 0,
+  indexMinimal: 0,
   ecouleEtapeMs: 0,
   dernierTicMs: null,
   actifMs: 0,
@@ -87,28 +88,30 @@ function derouler(depart: EtatLecteur, ecartMs: number): Transition {
   }
 }
 
-/** Revient à l'exercice précédent ; sur le premier, le reprend du début. */
+/** Revient à l'exercice précédent, sans remonter avant `indexMinimal` : là, reprend l'étape du début. */
 function etapePrecedente(etat: EtatLecteur): Transition {
-  const { etapes } = etat.seance;
+  const { indexMinimal, seance: { etapes } } = etat;
   let indexEtape = etat.indexEtape - 1;
-  while (indexEtape > 0 && etapes[indexEtape]!.type === 'repos') indexEtape--;
-  indexEtape = Math.max(0, indexEtape);
+  while (indexEtape > indexMinimal && etapes[indexEtape]!.type === 'repos') indexEtape--;
+  indexEtape = Math.max(indexMinimal, indexEtape);
   return {
     etat: { ...etat, indexEtape, ecouleEtapeMs: 0, resultats: etat.resultats.slice(0, indexEtape) },
     signaux: [{ type: 'debut_etape', indexEtape }],
   };
 }
 
-function remplacer(etat: EtatLecteur, seance: EtatLecteur['seance']): Transition {
-  const { indexEtape } = etat;
+/** L'étape courante devient la limite de « précédent » : l'exercice écarté ne peut pas revenir. */
+function remplacer(avant: EtatLecteur, seance: EtatLecteur['seance']): Transition {
+  const { indexEtape } = avant;
   const etape = seance.etapes[indexEtape];
-  if (!etape) return { etat, signaux: [] };
-  if (etat.statut === 'pret') return { etat: { ...etat, seance }, signaux: [] };
+  if (!etape) return { etat: avant, signaux: [] };
+  const etat: EtatLecteur = { ...avant, seance, indexMinimal: indexEtape };
+  if (etat.statut === 'pret') return { etat, signaux: [] };
   if (etape.type === 'repos') {
     const ecouleEtapeMs = Math.min(etat.ecouleEtapeMs, etape.secondes * 1000);
-    return { etat: { ...etat, seance, ecouleEtapeMs }, signaux: [] };
+    return { etat: { ...etat, ecouleEtapeMs }, signaux: [] };
   }
-  return { etat: { ...etat, seance, ecouleEtapeMs: 0 }, signaux: [{ type: 'debut_etape', indexEtape }] };
+  return { etat: { ...etat, ecouleEtapeMs: 0 }, signaux: [{ type: 'debut_etape', indexEtape }] };
 }
 
 /** Effet propre de l'action, une fois le temps écoulé pris en compte. */

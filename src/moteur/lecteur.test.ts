@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { ActionLecteur, EtatLecteur, Etape, Seance, SignalLecteur } from '../contrats';
 import { creerAleatoire } from './aleatoire';
-import { entree, r, s } from './essais/catalogue';
+import { CATALOGUE, entree, r, s } from './essais/catalogue';
 import { creerLecteur, genererSeance, reduireLecteur, remplacerExercice } from '.';
 
 const effort = (secondes: number): Etape => ({
@@ -165,6 +165,41 @@ describe('actions', () => {
   });
 });
 
+test('j’ai mal, remplacement, précédent : l’exercice gênant ne revient pas', () => {
+  let cas = 0;
+  for (let graine = 0; graine < 20; graine++) {
+    const e = entree({ minutesParSeance: 10 }, { graine });
+    const generee = genererSeance(e);
+    if (!generee.ok) throw new Error('insuffisant');
+    const { seance } = generee;
+    seance.etapes.forEach((etape, index) => {
+      if (etape.type === 'repos') return;
+      const zone = CATALOGUE.find((x) => x.id === etape.exerciceId)!.zonesSollicitees[0];
+      if (!zone) return;
+      const resultat = remplacerExercice(seance, index, { type: 'gene', zone }, e);
+      if (!resultat.ok) throw new Error('remplacement refusé');
+      cas++;
+      let etat = reduireLecteur(creerLecteur(seance), { type: 'demarrer' }, 0).etat;
+      const agir = (action: ActionLecteur) => { etat = reduireLecteur(etat, action, 0).etat; };
+      while (etat.indexEtape < index) agir({ type: 'passer' });
+      agir({ type: 'pause' });
+      agir({ type: 'remplacer', seance: resultat.seance });
+      agir({ type: 'reprendre' });
+      // D'abord sur place, puis après avoir avancé : jamais avant l'étape remplacée.
+      for (const avance of [0, 1, 3]) {
+        for (let i = 0; i < avance && etat.indexEtape < etat.seance.etapes.length - 1; i++) agir({ type: 'passer' });
+        for (let i = 0; i < 5; i++) {
+          agir({ type: 'precedent' });
+          expect(etat.indexEtape).toBeGreaterThanOrEqual(index);
+          expect(etat.seance.etapes[etat.indexEtape]).not.toMatchObject({ exerciceId: etape.exerciceId });
+        }
+        expect(etat).toMatchObject({ statut: 'en_cours', indexEtape: index, indexMinimal: index });
+      }
+    });
+  }
+  expect(cas).toBeGreaterThan(100);
+});
+
 /** Tout ce qui doit être vrai d'un état, quelle que soit la suite d'actions. */
 function defauts(avant: EtatLecteur, etat: EtatLecteur): string[] {
   const { etapes } = etat.seance;
@@ -172,6 +207,7 @@ function defauts(avant: EtatLecteur, etat: EtatLecteur): string[] {
   const fautes: string[] = [];
   const exiger = (vrai: boolean, message: string) => { if (!vrai) fautes.push(message); };
   exiger(etape !== undefined, 'index hors séance');
+  exiger(etat.indexMinimal >= avant.indexMinimal && etat.indexMinimal <= etat.indexEtape, 'retour avant la limite');
   exiger(Number.isFinite(etat.ecouleEtapeMs) && etat.ecouleEtapeMs >= 0, 'temps d’étape invalide');
   if (etape?.type === 'repos') exiger(etat.ecouleEtapeMs <= etape.secondes * 1000, 'repos dépassé');
   if (etape?.type === 'exercice' && etape.cible.type === 'duree') {
@@ -217,6 +253,9 @@ test('10 000 suites d’actions aléatoires : jamais d’état invalide', { time
       etat = suite.etat;
       const fautes = defauts(avant, etat);
       const fins = suite.signaux.filter((x) => x.type === 'fin_seance').length;
+      if (type === 'remplacer' && avant.statut !== 'terminee' && avant.statut !== 'abandonnee' && etat.indexMinimal !== avant.indexEtape) {
+        fautes.push('limite non posée au remplacement');
+      } else if (type !== 'remplacer' && etat.indexMinimal !== avant.indexMinimal) fautes.push('limite déplacée sans remplacement');
       if (fins !== (etat.statut === 'terminee' && avant.statut !== 'terminee' ? 1 : 0)) fautes.push('fin mal signalée');
       const debuts = suite.signaux.flatMap((x) => (x.type === 'debut_etape' ? [x.indexEtape] : []));
       if (new Set(debuts).size !== debuts.length) fautes.push('début répété');

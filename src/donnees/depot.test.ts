@@ -11,6 +11,7 @@ const ETAT_EN_COURS: EtatLecteur = {
   statut: 'en_cours',
   seance: SEANCE_FACTICE,
   indexEtape: 3,
+  indexMinimal: 0,
   ecouleEtapeMs: 12_500,
   dernierTicMs: 1_800_000_000_000,
   actifMs: 95_000,
