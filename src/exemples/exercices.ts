@@ -1,0 +1,248 @@
+/**
+ * DONNÉES FACTICES, pour développer les écrans et les tests en attendant `src/contenu/`.
+ * Consignes, zones et poses n'ont été validées par personne : ne pas les montrer comme des
+ * conseils d'entraînement. Tous les identifiants commencent par « factice- ».
+ */
+import type { Exercice } from '../contrats';
+import { DEBOUT, varier } from './poses';
+
+const PLANCHE = varier(DEBOUT, {
+  tete: [22, 62], cou: [30, 66], bassin: [56, 76],
+  epauleG: [33, 68], coudeG: [33, 90], mainG: [23, 91],
+  epauleD: [35, 68], coudeD: [37, 90], mainD: [27, 91],
+  hancheG: [56, 76], genouG: [72, 90], piedG: [86, 86],
+  hancheD: [57, 76], genouD: [74, 90], piedD: [88, 86],
+});
+
+const AU_SOL = varier(DEBOUT, {
+  tete: [16, 85], cou: [24, 87], bassin: [52, 88],
+  epauleG: [28, 87], coudeG: [39, 90], mainG: [49, 91],
+  epauleD: [29, 87], coudeD: [40, 90], mainD: [50, 91],
+  hancheG: [52, 88], genouG: [67, 70], piedG: [74, 92],
+  hancheD: [53, 88], genouD: [69, 70], piedD: [76, 92],
+});
+
+export const EXERCICES_FACTICES: readonly Exercice[] = [
+  {
+    id: 'factice-marche-sur-place',
+    nom: 'Marche sur place (factice)',
+    mouvement: 'cardio',
+    phases: ['echauffement', 'principal'],
+    niveau: 1,
+    impact: 'sans_saut',
+    materiel: [],
+    zonesSollicitees: [],
+    unilateral: false,
+    cible: { type: 'duree', secondes: 60 },
+    consignes: ['Marche sur place à ton rythme.', 'Balance les bras.'],
+    erreursFrequentes: ['Regarder ses pieds.'],
+    respiration: 'Respire normalement.',
+    plusFacileId: null,
+    plusDifficileId: null,
+    animation: {
+      vue: 'face',
+      images: [
+        { pose: varier(DEBOUT, { genouG: [44, 66], piedG: [44, 80] }), dureeMs: 500 },
+        { pose: varier(DEBOUT, { genouD: [56, 66], piedD: [56, 80] }), dureeMs: 500 },
+      ],
+    },
+  },
+  {
+    id: 'factice-cercles-bras',
+    nom: 'Cercles de bras (factice)',
+    mouvement: 'mobilite',
+    phases: ['echauffement'],
+    niveau: 1,
+    impact: 'sans_saut',
+    materiel: [],
+    zonesSollicitees: ['epaule'],
+    unilateral: false,
+    cible: { type: 'duree', secondes: 30 },
+    consignes: ['Tends les bras sur les côtés.', 'Dessine de petits cercles.'],
+    erreursFrequentes: ['Hausser les épaules.'],
+    respiration: 'Respire calmement.',
+    plusFacileId: null,
+    plusDifficileId: null,
+    animation: {
+      vue: 'face',
+      images: [
+        { pose: varier(DEBOUT, { coudeG: [33, 29], mainG: [21, 27], coudeD: [67, 29], mainD: [79, 27] }), dureeMs: 600 },
+        { pose: varier(DEBOUT, { coudeG: [33, 34], mainG: [21, 37], coudeD: [67, 34], mainD: [79, 37] }), dureeMs: 600 },
+      ],
+    },
+  },
+  {
+    id: 'factice-squat-chaise',
+    nom: 'Squat sur chaise (factice)',
+    mouvement: 'squat',
+    phases: ['principal'],
+    niveau: 1,
+    impact: 'sans_saut',
+    materiel: ['chaise'],
+    zonesSollicitees: ['genou'],
+    unilateral: false,
+    cible: { type: 'repetitions', nombre: 10, secondesParRepetition: 4 },
+    consignes: ['Assieds-toi doucement sur la chaise.', 'Relève-toi en poussant dans les talons.'],
+    erreursFrequentes: ['Se laisser tomber.', 'Rentrer les genoux.'],
+    respiration: 'Souffle en te relevant.',
+    plusFacileId: null,
+    plusDifficileId: null,
+    animation: {
+      vue: 'profil',
+      images: [
+        { pose: DEBOUT, dureeMs: 2000 },
+        {
+          pose: varier(DEBOUT, {
+            tete: [52, 36], cou: [50, 45], bassin: [37, 68],
+            epauleG: [49, 48], coudeG: [60, 54], mainG: [70, 52],
+            epauleD: [50, 48], coudeD: [62, 54], mainD: [72, 52],
+            hancheG: [37, 68], genouG: [56, 70], piedG: [52, 92],
+            hancheD: [38, 68], genouD: [58, 70], piedD: [55, 92],
+          }),
+          dureeMs: 2000,
+        },
+      ],
+    },
+  },
+  {
+    id: 'factice-pompe-mur',
+    nom: 'Pompe au mur (factice)',
+    mouvement: 'pousser',
+    phases: ['principal'],
+    niveau: 1,
+    impact: 'sans_saut',
+    materiel: ['mur'],
+    zonesSollicitees: ['epaule', 'poignet'],
+    unilateral: false,
+    cible: { type: 'repetitions', nombre: 8, secondesParRepetition: 3 },
+    consignes: ['Pose les mains sur le mur.', 'Plie les coudes, puis repousse.'],
+    erreursFrequentes: ['Cambrer le dos.'],
+    respiration: 'Souffle en repoussant.',
+    plusFacileId: null,
+    plusDifficileId: null,
+    animation: {
+      vue: 'profil',
+      images: [
+        {
+          pose: varier(DEBOUT, {
+            tete: [55, 20], cou: [52, 29], epauleG: [52, 31], coudeG: [63, 33], mainG: [75, 32],
+            epauleD: [53, 31], coudeD: [64, 33], mainD: [75, 34], bassin: [44, 55],
+            hancheG: [44, 55], genouG: [38, 73], piedG: [32, 92], hancheD: [45, 55], genouD: [40, 73], piedD: [35, 92],
+          }),
+          dureeMs: 1500,
+        },
+        {
+          pose: varier(DEBOUT, {
+            tete: [66, 24], cou: [62, 32], epauleG: [61, 34], coudeG: [60, 47], mainG: [75, 32],
+            epauleD: [62, 34], coudeD: [62, 48], mainD: [75, 34], bassin: [49, 57],
+            hancheG: [49, 57], genouG: [41, 74], piedG: [32, 92], hancheD: [50, 57], genouD: [43, 74], piedD: [35, 92],
+          }),
+          dureeMs: 1500,
+        },
+      ],
+    },
+  },
+  {
+    id: 'factice-pont-fessier',
+    nom: 'Pont fessier (factice)',
+    mouvement: 'charniere_hanche',
+    phases: ['principal'],
+    niveau: 1,
+    impact: 'sans_saut',
+    materiel: ['tapis'],
+    zonesSollicitees: ['dos'],
+    unilateral: false,
+    cible: { type: 'repetitions', nombre: 10, secondesParRepetition: 3 },
+    consignes: ['Allonge-toi, pieds au sol.', 'Monte le bassin, puis redescends.'],
+    erreursFrequentes: ['Cambrer en haut du mouvement.'],
+    respiration: 'Souffle en montant.',
+    plusFacileId: null,
+    plusDifficileId: null,
+    animation: {
+      vue: 'profil',
+      images: [
+        { pose: AU_SOL, dureeMs: 1500 },
+        { pose: varier(AU_SOL, { bassin: [49, 75], hancheG: [49, 75], hancheD: [50, 75] }), dureeMs: 1500 },
+      ],
+    },
+  },
+  {
+    id: 'factice-fente-arriere',
+    nom: 'Fente arrière (factice)',
+    mouvement: 'fente',
+    phases: ['principal'],
+    niveau: 2,
+    impact: 'sans_saut',
+    materiel: [],
+    zonesSollicitees: ['genou', 'hanche'],
+    unilateral: true,
+    cible: { type: 'repetitions', nombre: 8, secondesParRepetition: 3 },
+    consignes: ['Fais un grand pas en arrière.', 'Descends, puis reviens debout.'],
+    erreursFrequentes: ['Pencher le buste.'],
+    respiration: 'Souffle en remontant.',
+    plusFacileId: 'factice-squat-chaise',
+    plusDifficileId: null,
+    animation: {
+      vue: 'profil',
+      images: [
+        { pose: DEBOUT, dureeMs: 1500 },
+        {
+          pose: varier(DEBOUT, {
+            tete: [50, 30], cou: [50, 39], bassin: [50, 66], epauleG: [46, 42], coudeG: [43, 55], mainG: [46, 64],
+            epauleD: [54, 42], coudeD: [57, 55], mainD: [54, 64], hancheG: [48, 66], genouG: [66, 70], piedG: [66, 92],
+            hancheD: [52, 66], genouD: [40, 88], piedD: [24, 90],
+          }),
+          dureeMs: 1500,
+        },
+      ],
+    },
+  },
+  {
+    id: 'factice-planche-genoux',
+    nom: 'Planche sur les genoux (factice)',
+    mouvement: 'gainage',
+    phases: ['principal'],
+    niveau: 1,
+    impact: 'sans_saut',
+    materiel: ['tapis'],
+    zonesSollicitees: ['epaule', 'dos'],
+    unilateral: false,
+    cible: { type: 'duree', secondes: 20 },
+    consignes: ['Pose les avant-bras et les genoux.', 'Garde le dos droit.'],
+    erreursFrequentes: ['Laisser tomber le bassin.'],
+    respiration: 'Ne bloque pas ta respiration.',
+    plusFacileId: null,
+    plusDifficileId: null,
+    animation: { vue: 'profil', images: [{ pose: PLANCHE, dureeMs: 2000 }] },
+  },
+  {
+    id: 'factice-etirement-mollet',
+    nom: 'Étirement du mollet (factice)',
+    mouvement: 'etirement',
+    phases: ['retour_au_calme'],
+    niveau: 1,
+    impact: 'sans_saut',
+    materiel: ['mur'],
+    zonesSollicitees: ['cheville'],
+    unilateral: true,
+    cible: { type: 'duree', secondes: 30 },
+    consignes: ['Appuie les mains au mur.', 'Tends la jambe arrière, talon au sol.'],
+    erreursFrequentes: ['Décoller le talon.'],
+    respiration: 'Respire lentement.',
+    plusFacileId: null,
+    plusDifficileId: null,
+    animation: {
+      vue: 'profil',
+      images: [
+        {
+          pose: varier(DEBOUT, {
+            tete: [58, 21], cou: [55, 30], bassin: [46, 57], epauleG: [55, 33], coudeG: [65, 37], mainG: [76, 34],
+            epauleD: [56, 33], coudeD: [66, 38], mainD: [76, 36], hancheG: [46, 57], genouG: [60, 73], piedG: [60, 92],
+            hancheD: [47, 57], genouD: [36, 74], piedD: [25, 92],
+          }),
+          dureeMs: 2000,
+        },
+      ],
+    },
+  },
+];
