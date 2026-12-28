@@ -12,7 +12,7 @@ Relier les briques en un parcours où l'on sait toujours quoi faire ensuite.
 **Tes dossiers :** `src/app/`, `src/ecrans/`.
 
 ## À livrer
-1. **Phase 2** : navigation, P1, P2, P4 et branchement du lecteur.
+1. **Phase 2** : navigation, P1, P2, P4, branchement du lecteur, et un P7 réduit au thème et à l'apparence.
 2. **Phase 3** : P5, P6, P7, états vides et erreurs, proposition de reprise d'une séance interrompue.
 
 ## Points délicats
@@ -22,6 +22,7 @@ Relier les briques en un parcours où l'on sait toujours quoi faire ensuite.
 - `catalogue_insuffisant` : explique la cause et propose un réglage à changer, sans inciter à retirer une zone sensible.
 - Effacer les données demande une confirmation et propose l'export avant.
 - Le bouton retour du téléphone fonctionne partout.
+- Le thème enregistré s'applique dès le premier affichage, sans éclair d'une autre couleur, et change sans rechargement.
 
 ## Terminé quand
 - Premier lancement jusqu'à « Commencer » : 12 touches au plus, test Playwright à l'appui.

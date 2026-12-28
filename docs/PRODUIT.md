@@ -17,7 +17,7 @@ Aider une personne qui manque de temps, de matériel ou d'habitude à **bouger r
 - **P4 Fin** : bilan court, ressenti en un geste, avancement de la semaine.
 - **P5 Exercices** : bibliothèque filtrable et fiche détaillée.
 - **P6 Suivi** : semaine en cours, 12 dernières semaines, semaines réussies.
-- **P7 Réglages** : profil, son et voix, export, import, tout effacer, informations de santé.
+- **P7 Réglages** : profil, thème de couleurs (Gymnase ou Élan), apparence (claire, sombre ou celle de l'appareil), son et voix, export, import, tout effacer, informations de santé.
 
 ## 4. Exigences
 - **Hors ligne** : après la première visite, tout fonctionne sans réseau.

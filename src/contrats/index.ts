@@ -95,6 +95,20 @@ export interface Profil {
   avisMedical: 'non_necessaire' | 'conseille' | 'obtenu';
 }
 
+// ───────────── Préférences (ecrans, lecteur-seance, donnees-suivi) ─────────────
+
+/** Palette de couleurs. Présentée par son nom, jamais associée à un genre. */
+export type Theme = 'gymnase' | 'elan';
+
+export interface Preferences {
+  theme: Theme;
+  /** `systeme` suit le réglage clair ou sombre de l'appareil. */
+  apparence: 'systeme' | 'clair' | 'sombre';
+  sons: boolean;
+  voix: boolean;
+  vibrations: boolean;
+}
+
 // ───────────── Séance et générateur (moteur-seance) ─────────────
 
 export type Etape =
@@ -224,6 +238,9 @@ export type CalculerSuivi = (
 export interface Depot {
   lireProfil(): Promise<Profil | null>;
   enregistrerProfil(profil: Profil): Promise<void>;
+  /** Jamais null. Par défaut : gymnase, systeme, sons, voix et vibrations actifs. */
+  lirePreferences(): Promise<Preferences>;
+  enregistrerPreferences(preferences: Preferences): Promise<void>;
   /** De la plus ancienne à la plus récente. */
   lireHistorique(): Promise<readonly SeanceRealisee[]>;
   /** Remplace l'entrée de même id : sert aussi à ajouter le ressenti après coup. */

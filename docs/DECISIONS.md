@@ -13,3 +13,4 @@
 | 2026-12-28 | Outils de développement ajoutés par le socle acceptés | Tests et qualité seulement, rien dans l'application livrée |
 | 2026-12-28 | Direction de design A « Gymnase », choisie par le commanditaire | Compte à rebours le plus lisible à distance ; complétée ensuite par une idée de B, voir ci-dessous |
 | 2026-12-28 | Pendant le repos, le prochain exercice est montré pose par pose (idée de B, demandée par le commanditaire) | La personne se prépare au geste avant de le faire |
+| 2026-12-28 | Thème au choix : Gymnase (par défaut) ou Élan, chacun en clair et en sombre (demande du commanditaire) | Seules les couleurs changent : mise en page et chiffres restent ceux de A, les plus lisibles. Noms neutres, proposés à tous |
