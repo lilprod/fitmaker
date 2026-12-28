@@ -139,7 +139,7 @@ test('le bouton retour : questions, fenêtre de durée, réglages, séance inter
   await expect(bouton(page, 'Quitter la séance')).toBeVisible();
   await page.clock.fastForward(5000);
   await page.goBack();
-  await titre(page, 'Tu avais commencé');
+  await titre(page, 'On reprend ?');
   await controler(page, 'p2-reprise');
   await bouton(page, 'Reprendre la séance').click();
   await expect(bouton(page, 'Quitter la séance')).toBeVisible();
@@ -197,7 +197,7 @@ test('une séance interrompue est proposée au retour', async ({ page }) => {
   const etat = { ...creerLecteur(seanceDuJour()), statut: 'pause' as const, dernierTicMs: 0, actifMs: 20_000 };
   await deposer(page, 'enCours', { cle: 'courant', valeur: etat });
   await page.reload();
-  await titre(page, 'Tu avais commencé');
+  await titre(page, 'On reprend ?');
 });
 
 test('questionnaire positif, puis réglages qui ne permettent aucune séance', async ({ page }) => {

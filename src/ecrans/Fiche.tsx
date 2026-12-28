@@ -47,6 +47,7 @@ export function Fiche() {
     return (
       <Ecran onglets={onglets}>
         <Section>
+          <h1 className="hors-ecran">Exercices</h1>
           <EtatVide
             animation={PICTO_BOUGER}
             titre="Cet exercice n’est plus dans la liste"
