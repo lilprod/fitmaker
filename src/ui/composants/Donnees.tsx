@@ -5,6 +5,7 @@ import { Dialogue } from './Dialogue';
 import { Message } from './Message';
 
 const compter = (n: number) => `${n}\u00a0${n > 1 ? 'séances' : 'séance'}`;
+const tesSeances = (n: number) => (n > 1 ? `tes ${n} séances` : 'ta séance');
 
 /* ───── Import ───── */
 
@@ -62,7 +63,7 @@ export function ImportFichier({ etat, seancesActuelles, onFichier, onConfirmer, 
       <Dialogue ouvert={etat.type === 'confirmer'} titre="Remplacer tes données ?" onFermer={onAnnuler}>
         <p>
           {etat.type === 'confirmer' && <strong>{etat.fichier}</strong>} remplacera ton profil, tes réglages
-          {seancesActuelles > 0 && ` et tes ${compter(seancesActuelles)}`} sur cet appareil.
+          {seancesActuelles > 0 && ` et ${tesSeances(seancesActuelles)}`} sur cet appareil.
         </p>
         <Bouton onClick={onConfirmer}>Importer et remplacer</Bouton>
         <Bouton variante="secondaire" onClick={onAnnuler}>
@@ -95,7 +96,7 @@ function Contenu({ seances, occupe = false, erreur, onAnnuler, onExporter, onEff
   return (
     <>
       <p>
-        Ton profil, tes réglages{seances > 0 && ` et tes ${compter(seances)}`} seront supprimés de cet appareil. Il n’en existe aucune
+        Ton profil, tes réglages{seances > 0 && ` et ${tesSeances(seances)}`} seront supprimés de cet appareil. Il n’en existe aucune
         autre copie, sauf si tu en enregistres une.
       </p>
       <Bouton variante="lien" icone="exporter" onClick={onExporter}>

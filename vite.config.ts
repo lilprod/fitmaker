@@ -5,10 +5,10 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   plugins: [
     react(),
-    // PWA minimale (phase 0). `prompt` : une nouvelle version attend la fermeture de
-    // l'application, elle ne coupe jamais une séance. Annonce de mise à jour en phase 5.
     VitePWA({
-      registerType: 'prompt',
+      // La nouvelle version s'active seule et sert à l'ouverture suivante : la page ouverte n'est jamais
+      // rechargée, donc une séance n'est jamais coupée.
+      registerType: 'autoUpdate',
       includeAssets: ['icone.svg'],
       manifest: {
         name: 'FitMaker',

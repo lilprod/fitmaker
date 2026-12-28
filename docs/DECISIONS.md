@@ -27,3 +27,4 @@
 | 2026-12-28 | `Seance.niveau` (facultatif) ; seules les séances faites depuis le dernier changement comptent pour proposer un niveau | Accepter le niveau 2 ne doit pas faire proposer aussitôt le niveau 3 |
 | 2026-12-28 | Épaule, dos et genou (ou hanche, ou cheville) sensibles à la fois : l'application refuse et l'explique | Trop peu d'exercices honnêtement sans risque ; à voir avec le professionnel qui relira le catalogue |
 | 2026-12-28 | « Trop dur » : 15 % de volume en moins ; niveau proposé après 4 « trop facile » ou 2 « trop dur » | Chiffres choisis par prudence, à faire valider par le professionnel |
+| 2026-12-28 | Mise à jour automatique : la nouvelle version sert à l'ouverture suivante, sans recharger la page ouverte | En mode « prompt » elle attendait un accord que rien ne demandait ; une séance ne doit pas être coupée |
