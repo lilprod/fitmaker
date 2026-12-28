@@ -145,14 +145,17 @@ export function LecteurSeance({
   // Un message ne s'efface que pendant que la séance tourne : en pause, on a le temps de le lire.
   const affiche = message ?? avertissements.find((a) => a !== PAS_DE_SON || !sonDisponible()) ?? null;
   const cle = `${etat.indexEtape}/${etat.statut}`;
-  const effacerMessage = useEffectEvent(() => {
-    if (message) setMessage(null);
-    else setAvertissements((avant) => avant.filter((a) => a !== affiche));
+  // La minuterie n'efface que le texte pour lequel elle a été posée : au retour d'une suspension, elle
+  // peut sonner juste après qu'un autre message est arrivé.
+  const effacerMessage = useEffectEvent((texte: string) => {
+    if (etatRef.current.statut !== 'en_cours') return;
+    setMessage((actuel) => (actuel === texte ? null : actuel));
+    setAvertissements((avant) => avant.filter((a) => a !== texte));
     setAnnonceTue(cle);
   });
   useEffect(() => {
     if (!affiche || !enCours) return;
-    const attente = setTimeout(() => effacerMessage(), MESSAGE_MS);
+    const attente = setTimeout(() => effacerMessage(affiche), MESSAGE_MS);
     return () => clearTimeout(attente);
   }, [affiche, enCours]);
 

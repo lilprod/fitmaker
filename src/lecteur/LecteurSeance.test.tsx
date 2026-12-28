@@ -406,6 +406,7 @@ describe('sauvegarde et reprise', () => {
     await appuyer('Quitter la séance');
     await appuyer('Quitter');
     expect(onFin).not.toHaveBeenCalled();
+    expect(titre()).toBe('Fin de séance');
     panne = false;
     await appuyer('Réessayer');
     expect(onFin).toHaveBeenCalledTimes(1);

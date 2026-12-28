@@ -11,6 +11,7 @@ export function FinSeance({ echec, onReessayer, onContinuer }: Proprietes) {
   return (
     <Ecran>
       <Section>
+        <h1>Fin de séance</h1>
         {echec ? (
           <Message
             ton="attention"

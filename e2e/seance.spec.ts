@@ -1,0 +1,313 @@
+/**
+ * P3 sur l'application réelle, à horloge simulée. Avec CAPTURES=<dossier>, chaque écran vérifié
+ * est aussi photographié.
+ */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { CATALOGUE } from '../src/contenu';
+import type { EtatLecteur, SeanceRealisee, ZoneSensible } from '../src/contrats';
+import { proposer } from '../src/ecrans/seanceDuJour';
+import { PROFIL_FACTICE } from '../src/exemples/profil';
+
+const DATE = '2026-12-28';
+const ZONES: Record<ZoneSensible, string> = {
+  nuque: 'Nuque', epaule: 'Épaule', poignet: 'Poignet', dos: 'Dos', hanche: 'Hanche', genou: 'Genou',
+  cheville: 'Cheville',
+};
+
+/** La séance que « Aujourd'hui » propose à la personne inscrite ci-dessous. */
+function seanceAttendue() {
+  const { resultat } = proposer({ ...PROFIL_FACTICE, materiel: [] }, [], { date: DATE, variante: 0, minutes: null });
+  if (!resultat.ok) throw new Error('séance attendue');
+  return resultat.seance;
+}
+const fiche = (id: string) => CATALOGUE.find((e) => e.id === id)!;
+const exercices = seanceAttendue().etapes.flatMap((e) => (e.type === 'exercice' ? [fiche(e.exerciceId)] : []));
+const premier = exercices[0]!;
+
+const bouton = (page: Page, nom: string | RegExp) =>
+  page.getByRole('button', { name: nom, exact: typeof nom === 'string' });
+const titre = (page: Page, nom: string | RegExp) =>
+  expect(page.getByRole('heading', { level: 1, name: nom })).toBeVisible();
+const compte = async (page: Page) => Number(await page.getByRole('timer').locator('span').first().textContent());
+const message = (page: Page, texte: string | RegExp) => expect(page.getByRole('status')).toContainText(texte);
+
+// Une séance entière, c'est dix minutes d'horloge à dérouler.
+test.describe.configure({ timeout: 120_000 });
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: new Date(`${DATE}T08:50:00`) });
+});
+
+/** Les huit réponses les plus courtes, puis l'horloge ne bouge plus que sur ordre. */
+async function inscrire(page: Page, avant?: () => Promise<void>) {
+  await page.goto('/');
+  const parcours = [/Bouger plus/, /Je débute/, /^10/, /^3/, 'Rien de tout ça', 'Aucune', /Sans saut/, 'Non, aucune'];
+  for (const [i, nom] of parcours.entries()) {
+    await expect(page.getByText(`Question ${i + 1} sur 8`)).toBeVisible();
+    await bouton(page, nom).click();
+  }
+  await expect(bouton(page, 'Commencer')).toBeVisible();
+  await avant?.();
+  await page.clock.pauseAt(new Date(`${DATE}T09:00:00`));
+}
+
+async function commencer(page: Page) {
+  await bouton(page, 'Commencer').click();
+  await expect(bouton(page, 'Quitter la séance')).toBeVisible();
+  await titre(page, premier.nom);
+}
+
+/** Geste qui fait avancer : on laisse passer le délai anti double appui. */
+async function toucher(page: Page, nom: string) {
+  await page.clock.runFor(700);
+  await bouton(page, nom).click();
+}
+
+/** Fait le reste de la séance comme une personne ; `relever` voit chaque écran traversé. */
+async function finir(page: Page, relever?: () => Promise<void>) {
+  // Dessins fixes : sans cela, l'horloge simulée redessine 60 images par seconde pendant dix minutes.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const fait = bouton(page, 'C’est fait');
+  for (let i = 0; i < 300; i++) {
+    if (page.url().includes('/fin/')) return;
+    await relever?.();
+    await page.clock.runFor(5000);
+    if (await fait.isVisible()) await fait.click();
+  }
+  throw new Error('séance jamais terminée');
+}
+
+/** Noms des exercices montrés : en cours, à venir, ou préparés pendant le repos. */
+const montres = (page: Page) => page.locator('main h1, main b').allTextContents();
+
+async function lire<T>(page: Page, magasin: 'seances' | 'enCours'): Promise<T[]> {
+  return page.evaluate(
+    (nom) =>
+      new Promise<unknown[]>((resoudre, rejeter) => {
+        const ouverture = indexedDB.open('fitmaker');
+        ouverture.onsuccess = () => {
+          const demande = ouverture.result.transaction(nom).objectStore(nom).getAll();
+          demande.onsuccess = () => {
+            ouverture.result.close();
+            resoudre((demande.result as { valeur: unknown }[]).map((l) => l.valeur));
+          };
+          demande.onerror = () => rejeter(demande.error);
+        };
+      }),
+    magasin,
+  ) as Promise<T[]>;
+}
+
+/** La seule séance de l'historique, une fois le bilan affiché ; plus rien à reprendre. */
+async function bilan(page: Page, statut: SeanceRealisee['statut'] = 'terminee'): Promise<SeanceRealisee> {
+  await titre(page, statut === 'terminee' ? 'Séance terminée' : 'C’est noté');
+  const historique = await lire<SeanceRealisee>(page, 'seances');
+  expect(historique).toHaveLength(1);
+  expect(historique[0]!.statut).toBe(statut);
+  expect(await lire(page, 'enCours')).toEqual([]);
+  return historique[0]!;
+}
+
+async function signaler(page: Page, zone: ZoneSensible) {
+  await bouton(page, 'J’ai mal').click();
+  await page.getByRole('dialog').getByRole('button', { name: ZONES[zone], exact: true }).click();
+  await bouton(page, 'Faire un autre exercice').click();
+}
+
+/** Des gênes de suite pendant l'échauffement, jusqu'à ce qu'aucun exercice ne convienne. */
+async function epuiserLesRemplacements(page: Page) {
+  const issue = page.getByRole('dialog', { name: 'Pas d’autre exercice sûr' });
+  for (const zone of ['epaule', 'dos', 'genou', 'hanche', 'cheville', 'nuque', 'poignet'] as const) {
+    await signaler(page, zone);
+    // Fenêtre fermée ou remplacée : le lecteur a répondu.
+    await expect(page.getByRole('dialog', { name: /Où as-tu mal/ })).toBeHidden();
+    if (await issue.isVisible()) return issue;
+  }
+  throw new Error('un remplacement a toujours été trouvé');
+}
+
+test('une séance entière, de « Commencer » au bilan, avec pause', async ({ page }) => {
+  await inscrire(page);
+  await commencer(page);
+  const seance = seanceAttendue();
+
+  await page.clock.runFor(5000);
+  await bouton(page, 'Pause').click();
+  await titre(page, 'Pause');
+  const fige = await compte(page);
+  await page.clock.runFor(60_000);
+  expect(await compte(page)).toBe(fige);
+  await bouton(page, 'Reprendre').click();
+  await page.clock.runFor(3000);
+  expect(await compte(page)).toBe(fige - 3);
+
+  const vus = new Set<string>();
+  await finir(page, async () => void (await montres(page)).forEach((nom) => vus.add(nom)));
+  expect(vus).toContain('Repos');
+  const faite = await bilan(page);
+  expect(faite.id).toBe(seance.id);
+  expect(faite.resultats).toHaveLength(seance.etapes.length);
+  expect(faite.resultats.every((r) => r.resultat === 'faite')).toBe(true);
+});
+
+test('« J’ai mal » : l’exercice remplacé ne revient pas', async ({ page }) => {
+  await inscrire(page);
+  await commencer(page);
+  const zone = premier.zonesSollicitees[0]!;
+  // Sans remplacement, la zone reviendrait plus loin : sinon ce test ne prouverait rien.
+  expect(exercices.slice(1).some((e) => e.zonesSollicitees.includes(zone))).toBe(true);
+
+  await signaler(page, zone);
+  await titre(page, 'Pause');
+  await message(page, `On écarte «\u00a0${premier.nom}\u00a0»`);
+  await bouton(page, 'Reprendre').click();
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(premier.nom);
+
+  const vus = new Set<string>();
+  await finir(page, async () => void (await montres(page)).forEach((nom) => vus.add(nom)));
+  expect(vus).not.toContain(premier.nom);
+  const faite = await bilan(page);
+  expect(faite.genes).toEqual([{ zone, exerciceId: premier.id }]);
+  for (const etape of faite.seance.etapes) {
+    if (etape.type !== 'exercice') continue;
+    expect(etape.exerciceId).not.toBe(premier.id);
+    expect(fiche(etape.exerciceId).zonesSollicitees).not.toContain(zone);
+  }
+});
+
+test('aucun remplacement possible : retour au calme, sans jamais reprendre l’exercice douloureux', async ({ page }) => {
+  await inscrire(page);
+  await commencer(page);
+  const issue = await epuiserLesRemplacements(page);
+
+  await issue.getByRole('button', { name: 'Fermer' }).click();
+  await bouton(page, 'Reprendre').click();
+  await expect(issue).toBeVisible();
+  await bouton(page, 'Passer au retour au calme').click();
+  await message(page, 'retour au calme');
+  await bouton(page, 'Reprendre').click();
+  await finir(page);
+
+  const faite = await bilan(page);
+  const zones = faite.genes.map((g) => g.zone);
+  expect(zones.length).toBeGreaterThan(1);
+  const apres = faite.seance.etapes.flatMap((e) => (e.type === 'exercice' ? [e] : []));
+  expect(apres.at(-1)!.phase).toBe('retour_au_calme');
+  for (const etape of apres) {
+    for (const gene of faite.genes) {
+      expect(fiche(etape.exerciceId).zonesSollicitees).not.toContain(gene.zone);
+      expect(etape.exerciceId).not.toBe(gene.exerciceId);
+    }
+  }
+});
+
+test('suspension de plus de 10 s : la séance se met en pause sans compter l’absence', async ({ page }) => {
+  await inscrire(page);
+  await commencer(page);
+  await page.clock.runFor(5000);
+  const avant = await compte(page);
+
+  await page.clock.fastForward('01:00');
+  await titre(page, 'Pause');
+  await message(page, 'pendant ton absence');
+  expect(await compte(page)).toBeGreaterThanOrEqual(avant - 1);
+  expect(await compte(page)).toBeLessThanOrEqual(avant);
+
+  const fige = await compte(page);
+  await bouton(page, 'Reprendre').click();
+  await page.clock.runFor(2000);
+  expect(await compte(page)).toBe(fige - 2);
+});
+
+test('après un rechargement ou un retour par l’accueil, la séance reprend où elle en était', async ({ page }) => {
+  await inscrire(page);
+  await commencer(page);
+  await toucher(page, 'Passer');
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(premier.nom);
+  const nom = await page.getByRole('heading', { level: 1 }).textContent();
+  await page.clock.runFor(7000);
+  const [avant] = await lire<EtatLecteur>(page, 'enCours');
+
+  await page.reload();
+  await titre(page, 'Pause');
+  await message(page, 'On reprend là où tu en étais');
+  const [apres] = await lire<EtatLecteur>(page, 'enCours');
+  expect(apres!.indexEtape).toBe(avant!.indexEtape);
+  expect(avant!.ecouleEtapeMs - apres!.ecouleEtapeMs).toBeLessThan(5000);
+  await bouton(page, 'Reprendre').click();
+  await titre(page, nom!);
+
+  await page.goto('/');
+  await titre(page, 'Tu avais commencé');
+  await toucher(page, 'Reprendre la séance');
+  await titre(page, 'Pause');
+  await bouton(page, 'Reprendre').click();
+  await titre(page, nom!);
+  await finir(page);
+  const faite = await bilan(page);
+  expect(faite.resultats[0]!.resultat).toBe('passee');
+});
+
+test('sans son, sans voix ni verrou d’écran, la séance se fait jusqu’au bout', async ({ page }) => {
+  const erreurs: string[] = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  await page.addInitScript(() => {
+    const fenetre = window as unknown as Record<string, unknown>;
+    delete fenetre.AudioContext;
+    delete fenetre.webkitAudioContext;
+    delete fenetre.speechSynthesis;
+    delete (Navigator.prototype as unknown as Record<string, unknown>).wakeLock;
+  });
+  await inscrire(page);
+  await commencer(page);
+  await message(page, 'Impossible de garder l’écran allumé');
+  await finir(page);
+  await bilan(page);
+  expect(erreurs).toEqual([]);
+});
+
+for (const theme of ['Gymnase', 'Élan']) {
+  test(`accessibilité de la séance et de ses fenêtres, thème ${theme}`, async ({ page }) => {
+    const controler = async (nom: string) => {
+      await page.clock.resume(); // axe a besoin de ses minuteries
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect.soft(violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target).join(', ')}`), nom).toEqual([]);
+      if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/p3-${nom}-${theme}.png` });
+      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+    };
+    await inscrire(page, async () => {
+      await page.getByRole('link', { name: 'Réglages' }).click();
+      await bouton(page, new RegExp(theme)).click();
+      await page.getByRole('link', { name: 'Aujourd’hui' }).click();
+      await expect(bouton(page, 'Commencer')).toBeVisible();
+    });
+    await commencer(page);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'Élan' ? 'elan' : 'gymnase');
+    await controler('effort');
+
+    await bouton(page, 'Pause').click();
+    await titre(page, 'Pause');
+    await controler('pause');
+    await bouton(page, 'J’ai mal').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await controler('gene');
+    await bouton(page, 'Fermer').click();
+    await bouton(page, 'Quitter la séance').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await controler('quitter');
+    await bouton(page, 'Continuer la séance').click();
+    await bouton(page, 'Reprendre').click();
+
+    for (let i = 0; i < 20 && !(await page.getByRole('heading', { level: 1, name: 'Repos' }).isVisible()); i++) {
+      await toucher(page, 'Passer');
+    }
+    await titre(page, 'Repos');
+    await controler('repos');
+
+    await epuiserLesRemplacements(page);
+    await controler('sans-remplacement');
+    await bouton(page, 'Arrêter la séance').click();
+    await bilan(page, 'abandonnee');
+  });
+}
