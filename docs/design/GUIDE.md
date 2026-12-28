@@ -54,6 +54,7 @@ Pour écrire des poses (repère de 100 × 100, sol à y = 92) :
 - Profil tourné vers la droite, côté droit (`D`) devant. `piedG` et `piedD` sont les **chevilles** : y ≈ 89 pour un pied à plat, le dessin ajoute le pied.
 - Garder les mêmes longueurs de membres d'une image à l'autre. Une main ou un pied posé garde exactement ses coordonnées.
 - `dos` seulement s'il s'arrondit ou se creuse. `decor` obligatoire avec une chaise ou un mur.
+- `objet` obligatoire avec des haltères ou un élastique : il se déduit des mains et des pieds, rien d'autre à écrire. Un haltère se met en travers de l'avant-bras et se couche près du sol. Un élastique reste droit et passe devant le corps : garder les mains écartées d'au moins 15 pour qu'il se voie. Modèles : `OBJETS` dans `src/ui/demo/animations.ts`.
 - Contrôler dans la démonstration, partie « Catalogue » : mouvement et poses clés de chaque exercice.
 
 ## Tailles et accessibilité

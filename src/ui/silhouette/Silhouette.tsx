@@ -17,8 +17,8 @@ const useMouvementReduit = () => useSyncExternalStore(abonner, () => requete().m
 const f = (v: number) => v.toFixed(1);
 
 /** Le liseré clair détache le personnage de n'importe quel fond ; le chignon a le sien, car il est facultatif. */
-function tracer(pose: Pose, vue: Animation['vue']): { classe: string | undefined; d: string }[] {
-  const pieces = habiller(pose, vue);
+function tracer(pose: Pose, { vue, objet }: Animation): { classe: string | undefined; d: string }[] {
+  const pieces = habiller(pose, vue, objet);
   const lisere = pieces.filter((p) => !['trait', 'oeil', 'chignon'].includes(p.matiere)).map((p) => p.d).join('');
   const chignon = pieces.find((p) => p.matiere === 'chignon')?.d ?? '';
   return [
@@ -29,17 +29,17 @@ function tracer(pose: Pose, vue: Animation['vue']): { classe: string | undefined
 }
 
 /** Toujours les mêmes formes dans le même ordre : `redessiner` s'appuie dessus. */
-const Corps = ({ pose, vue, ref }: { pose: Pose; vue: Animation['vue']; ref?: Ref<SVGGElement> | undefined }) => (
+const Corps = ({ pose, animation, ref }: { pose: Pose; animation: Animation; ref?: Ref<SVGGElement> | undefined }) => (
   <g ref={ref}>
-    {tracer(pose, vue).map(({ classe, d }, i) => (
+    {tracer(pose, animation).map(({ classe, d }, i) => (
       <path key={i} className={classe} d={d} />
     ))}
   </g>
 );
 
 /** Met à jour un <Corps> sans repasser par React : 60 images par seconde pendant toute la séance. */
-function redessiner(groupe: SVGGElement, pose: Pose, vue: Animation['vue']) {
-  tracer(pose, vue).forEach(({ d }, i) => groupe.children[i]?.setAttribute('d', d));
+function redessiner(groupe: SVGGElement, pose: Pose, animation: Animation) {
+  tracer(pose, animation).forEach(({ d }, i) => groupe.children[i]?.setAttribute('d', d));
 }
 
 const Fleches = ({ fleches }: { fleches: readonly Fleche[] }) =>
@@ -95,7 +95,7 @@ function Planche({ animation, miroir, contour, libelle }: ProprietesPlanche) {
             transform={`translate(${f(dx)} ${f(dy)})${miroir ? ` translate(${f(axe)} 0) scale(-1 1)` : ''}`}
           >
             <Decor animation={animation} />
-            <Corps pose={pose} vue={animation.vue} />
+            <Corps pose={pose} animation={animation} />
             <Fleches fleches={fleches[i]!} />
           </g>
         );
@@ -127,7 +127,7 @@ function Animee({ animation, miroir, enPause, libelle, unSeulTour }: Proprietes)
 
   useEffect(() => {
     temps.current = 0;
-    if (groupe.current) redessiner(groupe.current, poseA(animation, 0), animation.vue);
+    if (groupe.current) redessiner(groupe.current, poseA(animation, 0), animation);
   }, [animation]);
 
   useEffect(() => {
@@ -141,7 +141,7 @@ function Animee({ animation, miroir, enPause, libelle, unSeulTour }: Proprietes)
       // Pas plus de 64 ms par image : après un passage en arrière-plan, on reprend sans saut.
       temps.current = Math.min(fin, temps.current + Math.min(64, maintenant - (avant ?? maintenant)));
       avant = maintenant;
-      redessiner(g, poseA(animation, temps.current), animation.vue);
+      redessiner(g, poseA(animation, temps.current), animation);
       if (temps.current < fin) demande = requestAnimationFrame(image);
     };
     demande = requestAnimationFrame(image);
@@ -162,7 +162,7 @@ function Fixe({ animation, pose, miroir, contour, libelle, ref }: ProprietesFixe
     <Cadre vueBoite={`${f(x)} ${f(y)} ${f(largeur)} ${f(hauteur)}`} libelle={libelle} contour={contour}>
       <g transform={miroir ? `translate(${f(2 * x + largeur)} 0) scale(-1 1)` : undefined}>
         <Decor animation={animation} />
-        <Corps pose={pose} vue={animation.vue} ref={ref} />
+        <Corps pose={pose} animation={animation} ref={ref} />
       </g>
     </Cadre>
   );

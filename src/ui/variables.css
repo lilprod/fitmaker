@@ -140,6 +140,10 @@
   --short-loin: #1f3275;
   --chaussure: #ff5a3c;
   --chaussure-loin: #b83c27;
+  --metal: #75809a;
+  --metal-loin: #4c556b;
+  --elastique: #19b394;
+  --elastique-loin: #0f7a66;
   --chignon: none;
   --rideau: rgb(13 23 48 / 0.8);
 }
@@ -184,6 +188,10 @@
   --short-loin: #0f4a38;
   --chaussure: #ff5f80;
   --chaussure-loin: #b83a56;
+  --metal: #75809a;
+  --metal-loin: #4c556b;
+  --elastique: #f0ae00;
+  --elastique-loin: #a87800;
   --chignon: inline;
   --rideau: rgb(8 38 30 / 0.8);
 }

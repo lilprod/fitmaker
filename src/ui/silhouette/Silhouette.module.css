@@ -50,6 +50,18 @@
 .chignon {
   display: var(--chignon);
 }
+.metal {
+  fill: var(--metal);
+}
+.metalLoin {
+  fill: var(--metal-loin);
+}
+.bande {
+  fill: var(--elastique);
+}
+.bandeLoin {
+  fill: var(--elastique-loin);
+}
 .couture {
   stroke: none;
 }

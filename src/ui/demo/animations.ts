@@ -1,5 +1,5 @@
 /** Poses d'illustration pour la démonstration et les maquettes. Non validées : pas un catalogue. */
-import type { Animation } from '../../contrats';
+import type { Animation, Pose } from '../../contrats';
 
 export const SQUAT: Animation = {
   vue: 'profil',
@@ -74,3 +74,70 @@ export const CHAT: Animation = {
     { dureeMs: 2200, pose: { tete: [82, 57], cou: [71, 64], dos: [53, 72], bassin: [35, 67], epauleG: [68, 66], coudeG: [66.5, 77], mainG: [66, 90], epauleD: [68, 66], coudeD: [67.5, 77], mainD: [68, 90], hancheG: [35, 67], genouG: [33, 88], piedG: [14, 89.5], hancheD: [35, 67], genouD: [34, 88], piedD: [15, 89.5] } },
   ],
 };
+
+/* ───── Matériel tenu ───── */
+
+const DEBOUT_PROFIL = SQUAT.images[0]!.pose;
+const DEBOUT_FACE: Pose = {
+  tete: [50, 11.5], cou: [50, 23], bassin: [50, 51], epauleG: [42, 28], coudeG: [40.1, 41.9], mainG: [39.1, 54.8], epauleD: [58, 28], coudeD: [59.9, 41.9], mainD: [60.9, 54.8],
+  hancheG: [46.2, 51], genouG: [43.1, 70.3], piedG: [41.4, 89.7], hancheD: [53.8, 51], genouD: [56.9, 70.3], piedD: [58.6, 89.7],
+};
+const mouvement = (vue: Animation['vue'], objet: Animation['objet'], poses: readonly Pose[], dureeMs = 1200): Animation => ({
+  vue, ...(objet && { objet }), images: poses.map((pose) => ({ pose, dureeMs })),
+});
+const BRAS_BAS = { coudeG: [46, 41.3], mainG: [49, 54], coudeD: [48, 41.3], mainD: [51.5, 54] } as const;
+const BRAS_PLIES = { coudeG: [46.5, 41.3], mainG: [55, 31.4], coudeD: [48.5, 41.2], mainD: [57.5, 31.8] } as const;
+const PENCHE: Pose = {
+  tete: [67.5, 31], cou: [57, 36.5], bassin: [36, 53], epauleG: [53, 40], coudeG: [54, 54], mainG: [54.5, 67], epauleD: [54, 40], coudeD: [56, 54], mainD: [57, 67],
+  hancheG: [35.5, 53], genouG: [48, 69.5], piedG: [45, 89.5], hancheD: [36.5, 53], genouD: [50, 69.5], piedD: [47, 89.5],
+};
+const ASSIS: Pose = {
+  tete: [31, 45], cou: [31, 57], bassin: [30, 84.5], epauleG: [30.5, 61], coudeG: [41, 70.5], mainG: [53.5, 67.5], epauleD: [31.5, 61], coudeD: [43, 70], mainD: [55.5, 68],
+  hancheG: [30, 84.5], genouG: [49.5, 82], piedG: [69, 86], hancheD: [30.5, 84.5], genouD: [50.5, 83], piedD: [70, 87],
+};
+const HALTERES = { type: 'halteres' } as const;
+
+export const OBJETS: readonly { nom: string; animation: Animation }[] = [
+  { nom: 'Haltères, de profil', animation: mouvement('profil', HALTERES, [{ ...DEBOUT_PROFIL, ...BRAS_BAS }, { ...DEBOUT_PROFIL, ...BRAS_PLIES }]) },
+  {
+    nom: 'Haltères, de face',
+    animation: mouvement('face', HALTERES, [
+      { ...DEBOUT_FACE, coudeG: [31.5, 37], mainG: [31, 24], coudeD: [68.5, 37], mainD: [69, 24] },
+      { ...DEBOUT_FACE, coudeG: [36, 15.3], mainG: [38.5, 2.5], coudeD: [64, 15.3], mainD: [61.5, 2.5] },
+    ]),
+  },
+  {
+    nom: 'Haltères, sur le côté',
+    animation: mouvement('face', HALTERES, [DEBOUT_FACE, { ...DEBOUT_FACE, coudeG: [28, 29.5], mainG: [15, 30], coudeD: [72, 29.5], mainD: [85, 30] }]),
+  },
+  { nom: 'Haltères, buste penché', animation: mouvement('profil', HALTERES, [PENCHE, { ...PENCHE, coudeG: [42, 48.5], mainG: [47.5, 60], coudeD: [43, 48.5], mainD: [49, 60] }]) },
+  {
+    nom: 'Haltères, au sol',
+    animation: mouvement('profil', HALTERES, [PONT.images[0]!.pose, { ...PONT.images[0]!.pose, coudeG: [27, 72.5], mainG: [27, 59.5], coudeD: [29, 72.5], mainD: [29.5, 59.5] }]),
+  },
+  {
+    nom: 'Élastique entre les mains',
+    animation: mouvement('face', { type: 'elastique', tendu: 'entre_les_mains' }, [
+      { ...DEBOUT_FACE, coudeG: [35, 38], mainG: [42, 33], coudeD: [65, 38], mainD: [58, 33] },
+      { ...DEBOUT_FACE, coudeG: [28.3, 31], mainG: [15.5, 32], coudeD: [71.7, 31], mainD: [84.5, 32] },
+    ]),
+  },
+  {
+    nom: 'Élastique sous les pieds, de profil',
+    animation: mouvement('profil', { type: 'elastique', tendu: 'sous_les_pieds' }, [{ ...DEBOUT_PROFIL, ...BRAS_BAS }, { ...DEBOUT_PROFIL, ...BRAS_PLIES }]),
+  },
+  {
+    nom: 'Élastique sous les pieds, de face',
+    animation: mouvement('face', { type: 'elastique', tendu: 'sous_les_pieds' }, [
+      { ...DEBOUT_FACE, coudeG: [36, 40.5], mainG: [36.5, 28.5], coudeD: [64, 40.5], mainD: [63.5, 28.5], genouG: [41, 70], piedG: [38, 89.7], genouD: [59, 70], piedD: [62, 89.7] },
+      {
+        tete: [50, 30.5], cou: [50, 42], bassin: [50, 69], epauleG: [42, 47], coudeG: [36, 59.5], mainG: [36.5, 47.5], epauleD: [58, 47], coudeD: [64, 59.5], mainD: [63.5, 47.5],
+        hancheG: [46.2, 69], genouG: [33.5, 73], piedG: [38, 89.7], hancheD: [53.8, 69], genouD: [66.5, 73], piedD: [62, 89.7],
+      },
+    ]),
+  },
+  {
+    nom: 'Élastique, assis',
+    animation: mouvement('profil', { type: 'elastique', tendu: 'sous_les_pieds' }, [ASSIS, { ...ASSIS, coudeG: [20, 70], mainG: [32.5, 73], coudeD: [21, 70.5], mainD: [33.5, 74] }]),
+  },
+];

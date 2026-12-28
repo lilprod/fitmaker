@@ -1,7 +1,9 @@
 /** Décor et cadrage. Le personnage se dessine dans `personnage.ts`. */
 import type { Animation, Decor, Point, Pose } from '../../contrats';
 import { dureeTotale, poseA } from './geometrie';
-import { flecher, orteil, SOL, type Fleche } from './personnage';
+import { SOL } from './formes';
+import { ENVERGURE } from './objet';
+import { flecher, orteil, type Fleche } from './personnage';
 
 const n = (v: number) => v.toFixed(1);
 
@@ -42,9 +44,10 @@ function cadrerPoses(a: Animation, poses: readonly Pose[], fleches: readonly Fle
     x1 = Math.max(x1, x + r);
     y0 = Math.min(y0, y - r);
   };
+  const mainEtObjet = a.objet?.type === 'halteres' ? ENVERGURE / 2 + 2.6 : 6.4;
   for (const p of poses) {
     for (const [cle, point] of Object.entries(p) as [string, Point][]) {
-      voir(point[0], point[1], /^(main|coude)/.test(cle) ? 6.4 : cle === 'tete' ? 9.6 : 8.6);
+      voir(point[0], point[1], /^main/.test(cle) ? mainEtObjet : /^coude/.test(cle) ? 6.4 : cle === 'tete' ? 9.6 : 8.6);
     }
     for (const c of ['G', 'D'] as const) {
       const o = orteil(p[`genou${c}`], p[`pied${c}`], a.vue, 0);
@@ -90,7 +93,7 @@ const PROPORTION = 2;
 
 /** Range des poses côte à côte. Trop larges (au sol, par exemple), elles passent sur deux rangées. */
 export function disposer(a: Animation, poses: readonly Pose[]): Planche {
-  const fleches = poses.map((p, i) => (i === 0 ? [] : flecher(poses[i - 1]!, p, a.vue, poses[0])));
+  const fleches = poses.map((p, i) => (i === 0 ? [] : flecher(poses[i - 1]!, p, a.vue, poses[0], a.objet)));
   const cadres = poses.map((p, i) => cadrerPoses(a, [p], fleches[i]));
   const haut = Math.max(...cadres.map((c) => c.hauteur));
   const essai = (parRangee: number) => {

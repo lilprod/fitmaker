@@ -6,7 +6,7 @@ import {
   appliquerTheme, Bouton, BoutonIcone, Chargement, Choix, ChoixTheme, Dialogue, Icone, LigneExercice, ListeExercices, Message,
   Onglets, PosesCles, Segments, Semaine, Silhouette, Sol, Vignette, type NomIcone,
 } from '../index';
-import { CERCLES, CHAT } from './animations';
+import { CERCLES, CHAT, OBJETS } from './animations';
 import { dose } from './donnees';
 import styles from './Galerie.module.css';
 import { MAQUETTES } from './maquettes';
@@ -197,6 +197,7 @@ export function Galerie() {
         {[
           ...CATALOGUE,
           ...AVEC_DECOR,
+          ...OBJETS.map((o) => ({ ...EXERCICES_FACTICES[0]!, id: o.nom, ...o })),
           { ...EXERCICES_FACTICES[0]!, id: 'dos', nom: 'Dos rond, dos creux (démo)', animation: CHAT },
           { ...EXERCICES_FACTICES[1]!, id: 'quatre', nom: 'Quatre poses (démo)', animation: CERCLES },
         ].map((e) => (

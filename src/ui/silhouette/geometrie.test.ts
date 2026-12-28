@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOGUE } from '../../contenu';
 import type { Pose } from '../../contrats';
-import { CERCLES, CHAT, PLANCHE, SQUAT } from '../demo/animations';
+import { CERCLES, CHAT, OBJETS, PLANCHE, SQUAT } from '../demo/animations';
 import { distance, dureeTotale, imageParlante, interpoler, poseA, posesCles } from './geometrie';
-import { flecher, habiller, SOL } from './personnage';
+import { SOL } from './formes';
+import { flecher, habiller } from './personnage';
 
-const ANIMATIONS = [...CATALOGUE.map((e) => [e.id, e.animation] as const), ['cercles', CERCLES], ['chat', CHAT]] as const;
+const ANIMATIONS = [...CATALOGUE.map((e) => [e.id, e.animation] as const), ['cercles', CERCLES], ['chat', CHAT], ...OBJETS.map((o) => [o.nom, o.animation] as const)] as const;
 const OS = [
   ['epauleG', 'coudeG'], ['coudeG', 'mainG'], ['epauleD', 'coudeD'], ['coudeD', 'mainD'],
   ['hancheG', 'genouG'], ['genouG', 'piedG'], ['hancheD', 'genouD'], ['genouD', 'piedD'],
@@ -100,4 +101,37 @@ it('garde le corps au-dessus du sol pour tout le catalogue', () => {
   for (const { id, animation } of CATALOGUE)
     for (const { pose } of animation.images)
       for (const [k, p] of Object.entries(pose)) expect(p[1], `${id} ${k}`).toBeLessThanOrEqual(SOL + 3);
+});
+
+describe('matériel tenu', () => {
+  const nombres = (d: string) => [...d.matchAll(/[ML] ?(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+
+  it.each(OBJETS.map((o) => [o.nom, o.animation] as const))('%s : garde les mêmes pièces dans le même ordre', (_, a) => {
+    const ordre = (ms: number) => habiller(poseA(a, ms), a.vue, a.objet).map((p) => p.matiere).join();
+    for (let ms = 0; ms < dureeTotale(a); ms += 100) expect(ordre(ms)).toBe(ordre(0));
+    expect(ordre(0)).toMatch(a.objet!.type === 'halteres' ? /metal/ : /bande/);
+  });
+
+  it('ne change rien au personnage quand il ne tient rien', () => {
+    expect(habiller(SQUAT.images[0]!.pose, 'profil').some((p) => /metal|bande/.test(p.matiere))).toBe(false);
+  });
+
+  it('se dessine sans valeur invalide et ne traverse jamais le sol', () => {
+    for (const { animation: a } of OBJETS)
+      for (let ms = 0; ms < dureeTotale(a); ms += 100)
+        for (const { matiere, d } of habiller(poseA(a, ms), a.vue, a.objet)) {
+          expect(d).not.toMatch(/NaN|Infinity|undefined/);
+          if (/metal|bande/.test(matiere)) for (const [, y] of nombres(d)) expect(y).toBeLessThanOrEqual(SOL + 0.05);
+        }
+  });
+
+  it('l’élastique relie les mains, ou chaque main au pied du même côté', () => {
+    const [mains, pieds] = [OBJETS[5]!.animation, OBJETS[7]!.animation];
+    const pose = mains.images[1]!.pose;
+    const xs = nombres(habiller(pose, 'face', mains.objet).find((p) => p.matiere === 'bande')!.d).map(([x]) => x);
+    expect(Math.min(...xs)).toBeLessThan(pose.mainG[0] + 1);
+    expect(Math.max(...xs)).toBeGreaterThan(pose.mainD[0] - 1);
+    const ys = nombres(habiller(pieds.images[0]!.pose, 'face', pieds.objet).find((p) => p.matiere === 'bande')!.d).map(([, y]) => y);
+    expect(Math.max(...ys)).toBeGreaterThan(SOL - 4);
+  });
 });

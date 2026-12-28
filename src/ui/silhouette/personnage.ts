@@ -2,11 +2,11 @@
  * Habille une `Pose` : un personnage en tee-shirt, short et baskets, du plus lointain au plus proche.
  * Unités du repère 100 × 100. Chaque pièce est un seul tracé : son contour ne montre pas les raccords.
  */
-import type { Point, Pose } from '../../contrats';
+import type { Objet, Point, Pose } from '../../contrats';
+import { devant, disque, droite, fuseau, galber, orienter, placer, poser, SOL, souple, unite, xy, type Galbe } from './formes';
 import { angle, distance, interpoler, melerPoints, type Vue } from './geometrie';
+import { elastique, ENVERGURE, haltere, type PieceObjet } from './objet';
 
-/** Sol du repère. Rien ne se dessine dessous. */
-export const SOL = 92;
 export const RAYON_TETE = 6.2;
 const R = { buste: 6.8, bassin: 6.3, genou: 4, cheville: 2.7, epaule: 3.9, coude: 3, main: 2.3, orteil: 1.7 } as const;
 const PIED = 7;
@@ -14,76 +14,11 @@ const PIED = 7;
 /** Rôle d'une pièce : sa couleur vient de la feuille de style. */
 export type Matiere =
   | 'peau' | 'peauLoin' | 'haut' | 'hautLoin' | 'couture' | 'bas' | 'basLoin'
-  | 'chaussure' | 'chaussureLoin' | 'semelle' | 'cheveux' | 'chignon' | 'trait' | 'oeil';
+  | 'chaussure' | 'chaussureLoin' | 'semelle' | 'cheveux' | 'chignon' | 'trait' | 'oeil' | PieceObjet;
 export interface Piece {
   matiere: Matiere;
   d: string;
 }
-
-const n = (v: number) => v.toFixed(1);
-const xy = (p: Point) => `${n(p[0])} ${n(p[1])}`;
-const poser = (p: Point, r: number): Point => [p[0], Math.min(p[1], SOL - r)];
-const unite = (a: Point, b: Point): Point => {
-  const d = distance(a, b) || 1;
-  return [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
-};
-/** Côté « devant » d'un segment qui descend, quand la personne regarde à droite. */
-const devant = (d: Point): Point => [d[1], -d[0]];
-const placer = (o: Point, x: number, u: Point, y: number, v: Point): Point => [
-  o[0] + x * u[0] + y * v[0],
-  o[1] + x * u[1] + y * v[1],
-];
-
-/** Même sens pour toutes les formes, sinon elles se soustraient au lieu de s'ajouter. */
-function orienter(points: Point[]): Point[] {
-  const aire = points.reduce((s, a, i) => {
-    const b = points[(i + 1) % points.length]!;
-    return s + a[0] * b[1] - b[0] * a[1];
-  }, 0);
-  return aire < 0 ? points.reverse() : points;
-}
-
-/** Courbe fermée passant par tous les points. */
-function souple(bruts: Point[], tension = 6): string {
-  const p = orienter(bruts);
-  const N = p.length;
-  let d = `M${xy(p[0]!)}`;
-  for (let i = 0; i < N; i++) {
-    const [a, b, c, e] = [p[(i + N - 1) % N]!, p[i]!, p[(i + 1) % N]!, p[(i + 2) % N]!];
-    d += `C${xy([b[0] + (c[0] - a[0]) / tension, b[1] + (c[1] - a[1]) / tension])} ${xy([c[0] - (e[0] - b[0]) / tension, c[1] - (e[1] - b[1]) / tension])} ${xy(c)}`;
-  }
-  return `${d}Z`;
-}
-
-const disque = (o: Point, r: number) => `M${n(o[0] - r)} ${n(o[1])}a${r} ${r} 0 1 1 ${n(2 * r)} 0a${r} ${r} 0 1 1 ${n(-2 * r)} 0Z`;
-
-/** Enveloppe de deux cercles. */
-function fuseau(a: Point, b: Point, r1: number, r2: number): string {
-  const d = distance(a, b);
-  if (d <= Math.abs(r1 - r2) + 0.01) return r1 >= r2 ? disque(a, r1) : disque(b, r2);
-  const w = angle(a, b);
-  const k = Math.acos((r1 - r2) / d);
-  const pt = (o: Point, r: number, x: number) => xy([o[0] + r * Math.cos(x), o[1] + r * Math.sin(x)]);
-  const grand = (x: number) => (x > Math.PI ? 1 : 0);
-  return (
-    `M${pt(a, r1, w + k)}A${r1} ${r1} 0 ${grand(2 * Math.PI - 2 * k)} 1 ${pt(a, r1, w - k)}` +
-    `L${pt(b, r2, w - k)}A${r2} ${r2} 0 ${grand(2 * k)} 1 ${pt(b, r2, w + k)}Z`
-  );
-}
-
-/** [position le long de l'axe, épaisseur devant, épaisseur derrière] */
-type Galbe = readonly (readonly [number, number, number])[];
-
-/** Forme anatomique le long d'un axe droit ou courbe. */
-function galber(sur: (t: number) => Point, galbe: Galbe, sens = 1): string {
-  const cote = (t: number, e: number): Point => {
-    const v = devant(unite(sur(t - 0.02), sur(t + 0.02)));
-    const o = sur(t);
-    return [o[0] + v[0] * e * sens, o[1] + v[1] * e * sens];
-  };
-  return souple([...galbe.map(([t, a]) => cote(t, a)), ...[...galbe].reverse().map(([t, , b]) => cote(t, -b))]);
-}
-const droite = (a: Point, b: Point) => (t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
 /* ───── Jambes ───── */
 
@@ -111,7 +46,7 @@ const MOLLET_FACE: Galbe = [[0, 2.8, 2.8], [0.3, 3.8, 3.5], [0.6, 3, 2.8], [1, 2
 const SHORT: Galbe = [[0, 6.6, 6.7], [0.28, 6.6, 6.2], [0.52, 6.1, 5.7]];
 const SHORT_FACE: Galbe = [[0, 5.2, 5.2], [0.3, 5.6, 5.4], [0.62, 5.3, 5.2]];
 
-function basket(genou: Point, cheville: Point, vue: Vue, dehors: number): { tige: string; semelle: string } {
+function basket(genou: Point, cheville: Point, vue: Vue, dehors: number): { tige: string; semelle: string; dessous: Point } {
   if (vue === 'face') {
     const [x, y] = cheville;
     const p = (a: number, b: number): Point => [x + dehors * a, Math.min(y + b, SOL)];
@@ -119,6 +54,7 @@ function basket(genou: Point, cheville: Point, vue: Vue, dehors: number): { tige
     return {
       tige: souple([p(-2.4, -1.6), p(2.2, -1.6), p(4.2, bas - 1.8), p(4.2, bas), p(-2.6, bas), p(-2.7, bas - 1.8)]),
       semelle: souple([p(-2.7, bas - 1.1), p(4.4, bas - 1.1), p(4.4, bas), p(-2.7, bas)], 12),
+      dessous: p(4.4, bas),
     };
   }
   const bout = orteil(genou, cheville, vue, dehors);
@@ -136,15 +72,24 @@ function basket(genou: Point, cheville: Point, vue: Vue, dehors: number): { tige
   return {
     tige: souple([p(-2.5, 2), p(2.4, 2.2), p(4.6, 0.6), p(7.6, -0.4), p(8.4, -2.4), p(3, -2.7), p(-2.8, -2.7), p(-3.2, -0.6)]),
     semelle: souple([p(-3.1, -1.5), p(3, -1.6), p(8.5, -1.5), p(8.2, -2.8), p(3, -2.8), p(-2.9, -2.8)], 12),
+    dessous: p(3, -2.8),
   };
 }
+
+const dehorsDe = (p: Pose, c: 'G' | 'D') => (p[`hanche${c}`][0] >= p.bassin[0] ? 1 : -1);
+
+/** Là où un élastique ressort de sous chaque semelle. */
+const dessous = (p: Pose, vue: Vue) => {
+  const sous = (c: 'G' | 'D') => basket(poser(p[`genou${c}`], R.genou), poser(p[`pied${c}`], R.cheville), vue, dehorsDe(p, c)).dessous;
+  return { G: sous('G'), D: sous('D') };
+};
 
 function jambe(p: Pose, c: 'G' | 'D', vue: Vue, loin: boolean): Piece[] {
   const face = vue === 'face';
   const hanche = poser(p[`hanche${c}`], R.bassin);
   const genou = poser(p[`genou${c}`], R.genou);
   const pied = poser(p[`pied${c}`], R.cheville);
-  const dehors = p[`hanche${c}`][0] >= p.bassin[0] ? 1 : -1;
+  const dehors = dehorsDe(p, c);
   const sens = face ? dehors : 1;
   const { tige, semelle } = basket(genou, pied, vue, dehors);
   const cuisse = droite(hanche, genou);
@@ -175,8 +120,15 @@ const HUMERUS: Galbe = [[0, 3.4, 3.5], [0.4, 3.5, 3.3], [0.8, 2.8, 2.8], [1, 2.2
 const AVANT_BRAS: Galbe = [[0, 2.1, 2.1], [0.28, 2.9, 2.8], [0.65, 2.3, 2.2], [1, 1.7, 1.7]];
 const MANCHE: Galbe = [[0, 4, 4.1], [0.3, 4.3, 4.2], [0.58, 4.1, 4]];
 
-function main(coude: Point, m: Point, vue: Vue, sens: number): string {
+function poing(coude: Point, m: Point): string {
+  const v = unite(coude, m);
+  return fuseau(poser(placer(m, -0.6, v, 0, v), 2.4), poser(placer(m, 1, v, 0, v), 2.6), 2, 2.6);
+}
+
+function main(coude: Point, m: Point, vue: Vue, sens: number, serree: boolean): string {
   let v = unite(coude, m);
+  // Poing fermé sur le matériel.
+  if (serree) return poing(coude, m);
   // Main posée au sol sous l'épaule : à plat, doigts vers l'avant.
   if (vue === 'profil' && m[1] > 87 && v[1] > 0.6) v = [1, 0];
   const w = devant(v);
@@ -188,7 +140,7 @@ function main(coude: Point, m: Point, vue: Vue, sens: number): string {
   );
 }
 
-function bras(p: Pose, c: 'G' | 'D', vue: Vue, loin: boolean): Piece[] {
+function bras(p: Pose, c: 'G' | 'D', vue: Vue, loin: boolean, serree: boolean): Piece[] {
   const epaule = poser(p[`epaule${c}`], R.epaule);
   const coude = poser(p[`coude${c}`], R.coude);
   const m = poser(p[`main${c}`], R.main);
@@ -202,7 +154,7 @@ function bras(p: Pose, c: 'G' | 'D', vue: Vue, loin: boolean): Piece[] {
         (court ? fuseau(epaule, coude, 3.4, 2.8) : galber(haut, HUMERUS, sens)) +
         disque(coude, 2.9) +
         (distance(coude, m) < 4 ? fuseau(coude, m, 2.7, 2) : galber(droite(coude, m), AVANT_BRAS, sens)) +
-        main(coude, m, vue, -sens),
+        main(coude, m, vue, -sens, serree),
     },
     { matiere: loin ? 'hautLoin' : 'haut', d: disque(epaule, 4) + (court ? '' : galber(haut, MANCHE, sens)) },
   ];
@@ -276,8 +228,17 @@ function tete(p: Pose, vue: Vue): Piece[] {
   ];
 }
 
-/** Toujours les mêmes pièces dans le même ordre pour une vue donnée : l'animation s'appuie dessus. */
-export function habiller(p: Pose, vue: Vue): Piece[] {
+/**
+ * Toujours les mêmes pièces dans le même ordre pour une vue et un objet donnés : l'animation s'appuie dessus.
+ * Le matériel passe devant le buste et derrière la main qui le tient.
+ */
+export function habiller(p: Pose, vue: Vue, objet?: Objet): Piece[] {
+  const tenu = !!objet;
+  const poids = (c: 'G' | 'D', loin: boolean): Piece[] => (objet?.type === 'halteres' ? [haltere(p, c, loin)] : []);
+  const bande = objet?.type === 'elastique' ? elastique(p, vue, objet.tendu, dessous(p, vue)) : { loin: [], pres: [] };
+  // De face, un élastique tenu bras ouverts passe devant eux : les poings se referment dessus.
+  const devantBras = vue === 'face' && objet?.type === 'elastique' && objet.tendu === 'entre_les_mains';
+  const poings = (['G', 'D'] as const).map((c): Piece => ({ matiere: 'peau', d: poing(p[`coude${c}`], p[`main${c}`]) }));
   if (vue === 'face') {
     // Le haut du tee-shirt recouvre les coutures : l'épaule reste d'un seul tenant, avec un pli sous l'aisselle.
     const [versD, monte] = [unite(p.epauleG, p.epauleD), unite(p.bassin, p.cou)];
@@ -290,14 +251,15 @@ export function habiller(p: Pose, vue: Vue): Piece[] {
     const [g, d] = [jambe(p, 'G', vue, false), jambe(p, 'D', vue, false)];
     const [shortG, shortD] = [g.pop(), d.pop()]; // un seul short, sans couture au milieu
     return [
-      ...g, ...d, { matiere: 'bas', d: shortG!.d + shortD!.d }, t0!, busteFace(p), ...visage,
-      ...bras(p, 'G', vue, false), ...bras(p, 'D', vue, false), { matiere: 'couture', d: couture },
+      ...bande.loin, ...g, ...d, { matiere: 'bas', d: shortG!.d + shortD!.d }, t0!, busteFace(p), ...visage, ...(devantBras ? [] : bande.pres),
+      ...poids('G', false), ...bras(p, 'G', vue, false, tenu), ...poids('D', false), ...bras(p, 'D', vue, false, tenu),
+      { matiere: 'couture', d: couture }, ...(devantBras ? [...bande.pres, ...poings] : []),
     ];
   }
   const [t0, ...visage] = tete(p, vue);
   return [
-    ...bras(p, 'G', vue, true), ...jambe(p, 'G', vue, true), t0!,
-    ...jambe(p, 'D', vue, false), busteProfil(p), ...visage, ...bras(p, 'D', vue, false),
+    ...bande.loin, ...poids('G', true), ...bras(p, 'G', vue, true, tenu), ...jambe(p, 'G', vue, true), t0!,
+    ...jambe(p, 'D', vue, false), busteProfil(p), ...visage, ...bande.pres, ...poids('D', false), ...bras(p, 'D', vue, false, tenu),
   ];
 }
 
@@ -332,7 +294,7 @@ function pointer(pts: Point[]): Fleche {
  * Flèches qui montrent comment on est arrivé à `p` depuis `avant` : au plus deux, jamais redondantes.
  * Un membre qui revient à sa position de `depart` s'efface devant celui qui s'en éloigne.
  */
-export function flecher(avant: Pose, p: Pose, vue: Vue, depart = avant): Fleche[] {
+export function flecher(avant: Pose, p: Pose, vue: Vue, depart = avant, objet?: Objet): Fleche[] {
   const amplitude = (cle: 'tete' | 'bassin') => distance(avant[cle], p[cle]);
   // Le buste se suit à la tête, sauf si elle reste en place (pont).
   const inutile = amplitude('tete') > amplitude('bassin') * 0.6 ? 'bassin' : 'tete';
@@ -349,7 +311,9 @@ export function flecher(avant: Pose, p: Pose, vue: Vue, depart = avant): Fleche[
     choisis.push(t);
   }
   const milieu = melerPoints(p.cou, p.bassin, 0.5);
-  return choisis.map(({ cle, ecart }) => {
+  return choisis.map(({ cle, ecart: nu }) => {
+    // La flèche contourne aussi l'haltère.
+    const ecart = objet?.type === 'halteres' && /^main/.test(cle) ? nu + ENVERGURE / 2 : nu;
     const c = cle.slice(-1) as 'G' | 'D';
     const coude = p[`coude${c}`];
     const debout = p.bassin[1] - p.cou[1] > 15;
