@@ -2,14 +2,12 @@ export type CodeErreurDepot =
   /** Stockage inaccessible : navigation privée, réglage du navigateur, base fermée. */
   | 'indisponible'
   | 'stockage_plein'
-  | 'pas_encore_disponible'
   | 'inconnue';
 
 const MESSAGES: Record<CodeErreurDepot, string> = {
   indisponible:
     "Impossible d'accéder au stockage de ton appareil. En navigation privée, ou si le stockage est bloqué, rien ne peut être enregistré.",
   stockage_plein: "Le stockage de ton appareil est plein : rien n'a été enregistré. Libère de l'espace puis réessaie.",
-  pas_encore_disponible: "Cette fonction n'est pas encore disponible.",
   inconnue: "Une erreur de stockage est survenue : l'opération n'a pas abouti.",
 };
 
@@ -38,9 +36,10 @@ function nomsDe(erreur: unknown): string[] {
   const noms: string[] = [];
   let courante = erreur;
   while (typeof courante === 'object' && courante !== null && noms.length < 5) {
-    const { name, inner } = courante as { name?: unknown; inner?: unknown };
+    // Une écriture groupée range la cause dans `failures`.
+    const { name, inner, failures } = courante as { name?: unknown; inner?: unknown; failures?: unknown[] };
     if (typeof name === 'string') noms.push(name);
-    courante = inner;
+    courante = inner ?? failures?.[0];
   }
   return noms;
 }

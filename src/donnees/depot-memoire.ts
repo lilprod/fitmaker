@@ -1,5 +1,6 @@
 import type { Depot, EtatLecteur, Preferences, Profil, SeanceRealisee } from '../contrats';
-import { METHODES_PHASE_3, profilSeul } from './commun';
+import { profilSeul, seanceASauver } from './commun';
+import { ecrireFichier, lireFichier } from './fichier';
 import { preferencesCompletes } from './preferences';
 
 /**
@@ -13,9 +14,13 @@ export function creerDepotMemoire(): Depot {
   // Une `Map` garde le rang du premier enregistrement quand on remplace une entrée.
   const seances = new Map<string, SeanceRealisee>();
 
+  const historique = () =>
+    [...seances.values()].sort((a, b) =>
+      a.dateLocale < b.dateLocale ? -1 : a.dateLocale > b.dateLocale ? 1 : 0,
+    );
+
   // Copies à l'entrée et à la sortie, comme une vraie base.
   return {
-    ...METHODES_PHASE_3,
     async lireProfil() {
       return structuredClone(profil);
     },
@@ -29,10 +34,7 @@ export function creerDepotMemoire(): Depot {
       preferences = preferencesCompletes(nouvelles);
     },
     async lireHistorique() {
-      const triees = [...seances.values()].sort((a, b) =>
-        a.dateLocale < b.dateLocale ? -1 : a.dateLocale > b.dateLocale ? 1 : 0,
-      );
-      return structuredClone(triees);
+      return structuredClone(historique());
     },
     async enregistrerSeance(seance) {
       seances.set(seance.id, structuredClone(seance));
@@ -41,7 +43,34 @@ export function creerDepotMemoire(): Depot {
       return structuredClone(enCours);
     },
     async enregistrerSeanceEnCours(etat) {
-      enCours = structuredClone(etat);
+      const suivant = structuredClone(etat);
+      if (enCours && enCours.seance.id !== suivant?.seance.id) {
+        const aSauver = seanceASauver(enCours, seances.get(enCours.seance.id));
+        if (aSauver) seances.set(aSauver.id, aSauver);
+      }
+      enCours = suivant;
+    },
+    async exporter() {
+      return ecrireFichier({
+        profil,
+        preferences: preferencesCompletes(preferences),
+        historique: historique(),
+        seanceEnCours: enCours,
+      });
+    },
+    async importer(json) {
+      const lu = lireFichier(json);
+      if (!lu.ok) return lu;
+      ({ profil, preferences, seanceEnCours: enCours } = lu.donnees);
+      seances.clear();
+      for (const seance of lu.donnees.historique) seances.set(seance.id, seance);
+      return { ok: true, seances: seances.size };
+    },
+    async toutEffacer() {
+      profil = null;
+      preferences = null;
+      enCours = null;
+      seances.clear();
     },
   };
 }

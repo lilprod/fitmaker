@@ -1,7 +1,8 @@
 import Dexie, { type DexieOptions, type EntityTable } from 'dexie';
 import type { Depot, EtatLecteur, Preferences, Profil, SeanceRealisee } from '../contrats';
-import { METHODES_PHASE_3, profilSeul } from './commun';
+import { profilSeul, seanceASauver } from './commun';
 import { traduireErreur } from './erreurs';
+import { ecrireFichier, lireFichier } from './fichier';
 import { preferencesCompletes } from './preferences';
 
 /** Profil, préférences et séance en cours n'existent qu'en un exemplaire. */
@@ -39,7 +40,29 @@ function ouvrirBase({ nom = 'fitmaker', ...options }: OptionsDepotDexie): Base {
     seances: 'id, rang, [dateLocale+rang]',
     enCours: 'cle',
   });
+  // Version 2 : mêmes tables. Une séance finie restée « en cours » (historique jamais écrit) est sauvée.
+  base
+    .version(2)
+    .stores({})
+    .upgrade(async (tx) => {
+      const enCours = (await tx.table('enCours').get(CLE)) as LigneUnique<EtatLecteur> | undefined;
+      if (enCours) await archiver(tx.table('seances'), enCours.valeur);
+    });
   return base;
+}
+
+type TableSeances = Pick<Base['seances'], 'get' | 'put' | 'orderBy'>;
+
+/** Remplace l'entrée de même id en gardant son rang. À appeler dans une transaction. */
+async function ecrireSeance(table: TableSeances, seance: SeanceRealisee): Promise<void> {
+  const rang =
+    (await table.get(seance.id))?.rang ?? ((await table.orderBy('rang').last())?.rang ?? 0) + 1;
+  await table.put({ id: seance.id, dateLocale: seance.dateLocale, rang, valeur: seance });
+}
+
+async function archiver(table: TableSeances, etat: EtatLecteur): Promise<void> {
+  const aSauver = seanceASauver(etat, (await table.get(etat.seance.id))?.valeur);
+  if (aSauver) await ecrireSeance(table, aSauver);
 }
 
 /** Toute panne ressort en `ErreurDepot` : rien n'est avalé. */
@@ -54,8 +77,12 @@ async function proteger<T>(operation: () => PromiseLike<T>): Promise<T> {
 export function creerDepotDexie(options: OptionsDepotDexie = {}): Depot {
   const base = ouvrirBase(options);
 
+  const tables = [base.profil, base.preferences, base.seances, base.enCours];
+  const historique = async () =>
+    (await base.seances.orderBy('[dateLocale+rang]').toArray()).map((ligne) => ligne.valeur);
+  const vider = () => Promise.all(tables.map((table) => table.clear()));
+
   return {
-    ...METHODES_PHASE_3,
     lireProfil: () => proteger(async () => (await base.profil.get(CLE))?.valeur ?? null),
     enregistrerProfil: (profil) =>
       proteger(async () => {
@@ -67,25 +94,56 @@ export function creerDepotDexie(options: OptionsDepotDexie = {}): Depot {
       proteger(async () => {
         await base.preferences.put({ cle: CLE, valeur: preferencesCompletes(preferences) });
       }),
-    lireHistorique: () =>
-      proteger(async () => {
-        const lignes = await base.seances.orderBy('[dateLocale+rang]').toArray();
-        return lignes.map((ligne) => ligne.valeur);
-      }),
+    lireHistorique: () => proteger(historique),
     enregistrerSeance: (seance) =>
-      proteger(() =>
-        base.transaction('rw', base.seances, async () => {
-          const rang =
-            (await base.seances.get(seance.id))?.rang ??
-            ((await base.seances.orderBy('rang').last())?.rang ?? 0) + 1;
-          await base.seances.put({ id: seance.id, dateLocale: seance.dateLocale, rang, valeur: seance });
-        }),
-      ),
+      proteger(() => base.transaction('rw', base.seances, () => ecrireSeance(base.seances, seance))),
     lireSeanceEnCours: () => proteger(async () => (await base.enCours.get(CLE))?.valeur ?? null),
     enregistrerSeanceEnCours: (etat) =>
-      proteger(async () => {
-        if (etat === null) await base.enCours.delete(CLE);
-        else await base.enCours.put({ cle: CLE, valeur: etat });
-      }),
+      proteger(() =>
+        // Une seule transaction : si la séance finie ne peut pas être écrite, elle reste « en cours ».
+        base.transaction('rw', base.enCours, base.seances, async () => {
+          const ancien = (await base.enCours.get(CLE))?.valeur;
+          if (ancien && ancien.seance.id !== etat?.seance.id) await archiver(base.seances, ancien);
+          if (etat === null) await base.enCours.delete(CLE);
+          else await base.enCours.put({ cle: CLE, valeur: etat });
+        }),
+      ),
+    exporter: () =>
+      proteger(async () =>
+        ecrireFichier(
+          await base.transaction('r', tables, async () => {
+            const profil = (await base.profil.get(CLE))?.valeur;
+            return {
+              profil: profil ? profilSeul(profil) : null,
+              preferences: preferencesCompletes((await base.preferences.get(CLE))?.valeur),
+              historique: await historique(),
+              seanceEnCours: (await base.enCours.get(CLE))?.valeur ?? null,
+            };
+          }),
+        ),
+      ),
+    importer: async (json) => {
+      const lu = lireFichier(json);
+      if (!lu.ok) return lu;
+      const { profil, preferences, historique: seances, seanceEnCours } = lu.donnees;
+      await proteger(() =>
+        base.transaction('rw', tables, async () => {
+          await vider();
+          if (profil) await base.profil.put({ cle: CLE, valeur: profil });
+          await base.preferences.put({ cle: CLE, valeur: preferences });
+          await base.seances.bulkAdd(
+            seances.map((valeur, i) => ({ id: valeur.id, dateLocale: valeur.dateLocale, rang: i + 1, valeur })),
+          );
+          if (seanceEnCours) await base.enCours.put({ cle: CLE, valeur: seanceEnCours });
+        }),
+      );
+      return { ok: true, seances: seances.length };
+    },
+    toutEffacer: () =>
+      proteger(() =>
+        base.transaction('rw', tables, async () => {
+          await vider();
+        }),
+      ),
   };
 }

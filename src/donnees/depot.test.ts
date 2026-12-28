@@ -160,14 +160,6 @@ describe.each(VERSIONS)('dépôt %s', (_nom, preparer) => {
     (lu!.materiel as string[]).push('elastique');
     expect(await depot.lireProfil()).toEqual(PROFIL_FACTICE);
   });
-
-  it.each([
-    ['exporter', (d: Depot) => d.exporter()],
-    ['importer', (d: Depot) => d.importer('{}')],
-    ['toutEffacer', (d: Depot) => d.toutEffacer()],
-  ])('%s échoue clairement tant que la phase 3 n\'est pas faite', async (_methode, appeler) => {
-    await expect(appeler(nouveau())).rejects.toMatchObject({ code: 'pas_encore_disponible' });
-  });
 });
 
 describe('préférences déjà abîmées en base (Dexie)', () => {
