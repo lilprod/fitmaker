@@ -11,3 +11,4 @@
 | 2026-12-28 | Interface en français uniquement, tutoiement | Public visé ; à revoir selon les retours |
 | 2026-12-28 | Contrat `Animation` complété : décor, milieu du dos facultatif, sens du profil | Un squat sur chaise ou un dos rond n'étaient pas représentables ; ajouts facultatifs, rien à reprendre |
 | 2026-12-28 | Outils de développement ajoutés par le socle acceptés | Tests et qualité seulement, rien dans l'application livrée |
+| 2026-12-28 | Direction de design A « Gymnase », choisie par le commanditaire | Compte à rebours le plus lisible à distance ; l'idée de B (poses décomposées au repos) n'est pas retenue |
