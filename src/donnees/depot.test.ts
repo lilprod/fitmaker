@@ -1,6 +1,7 @@
+import Dexie from 'dexie';
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Depot, EtatLecteur, Profil, SeanceRealisee } from '../contrats';
+import type { Depot, EtatLecteur, Preferences, Profil, SeanceRealisee } from '../contrats';
 import { HISTORIQUE_FACTICE, PROFIL_FACTICE, SEANCE_FACTICE } from '../exemples';
 import { creerDepotDexie } from './depot-dexie';
 import { creerDepotMemoire } from './depot-memoire';
@@ -22,6 +23,34 @@ const ETAT_EN_COURS: EtatLecteur = {
 function seance(id: string, dateLocale: string, changements: Partial<SeanceRealisee> = {}): SeanceRealisee {
   return { ...HISTORIQUE_FACTICE[0]!, id, dateLocale, ...changements };
 }
+
+const PREFERENCES_DEFAUT: Preferences = {
+  theme: 'gymnase',
+  apparence: 'systeme',
+  sons: true,
+  voix: true,
+  vibrations: true,
+};
+
+const PREFERENCES_CHOISIES: Preferences = {
+  theme: 'elan',
+  apparence: 'sombre',
+  sons: false,
+  voix: false,
+  vibrations: false,
+};
+
+/** Valeurs abîmées, et ce qu'on doit relire : le défaut champ par champ. */
+const ABIMEES: [string, unknown, Preferences][] = [
+  ['vide', {}, PREFERENCES_DEFAUT],
+  ['pas un objet', 'elan', PREFERENCES_DEFAUT],
+  ['incomplète', { theme: 'elan', voix: false }, { ...PREFERENCES_DEFAUT, theme: 'elan', voix: false }],
+  [
+    'inconnue',
+    { ...PREFERENCES_CHOISIES, theme: 'neon', sons: 'non', autre: 1 },
+    { ...PREFERENCES_CHOISIES, theme: 'gymnase', sons: true },
+  ],
+];
 
 const ids = async (depot: Depot) => (await depot.lireHistorique()).map((s) => s.id);
 
@@ -51,6 +80,19 @@ describe.each(VERSIONS)('dépôt %s', (_nom, preparer) => {
     expect(await depot.lireProfil()).toBeNull();
     expect(await depot.lireHistorique()).toEqual([]);
     expect(await depot.lireSeanceEnCours()).toBeNull();
+    expect(await depot.lirePreferences()).toStrictEqual(PREFERENCES_DEFAUT);
+  });
+
+  it('enregistre les préférences et les retrouve à la réouverture', async () => {
+    const ouvrir = preparer();
+    await ouvrir().enregistrerPreferences(PREFERENCES_CHOISIES);
+    expect(await ouvrir().lirePreferences()).toStrictEqual(PREFERENCES_CHOISIES);
+  });
+
+  it.each(ABIMEES)('complète une préférence %s', async (_cas, valeur, attendu) => {
+    const depot = nouveau();
+    await depot.enregistrerPreferences(valeur as Preferences);
+    expect(await depot.lirePreferences()).toStrictEqual(attendu);
   });
 
   it('enregistre puis remplace le profil, et le retrouve à la réouverture', async () => {
@@ -127,6 +169,19 @@ describe.each(VERSIONS)('dépôt %s', (_nom, preparer) => {
   });
 });
 
+describe('préférences déjà abîmées en base (Dexie)', () => {
+  it.each(ABIMEES)('relit une valeur %s', async (_cas, valeur, attendu) => {
+    const indexedDB = new IDBFactory();
+    const depot = creerDepotDexie({ indexedDB, IDBKeyRange });
+    await depot.lirePreferences();
+    const base = new Dexie('fitmaker', { indexedDB, IDBKeyRange });
+    await base.open();
+    await base.table('preferences').put({ cle: 'courant', valeur });
+    base.close();
+    expect(await depot.lirePreferences()).toStrictEqual(attendu);
+  });
+});
+
 describe('pannes de stockage (Dexie)', () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -151,6 +206,8 @@ describe('pannes de stockage (Dexie)', () => {
     expect(await echec(depot.lireProfil())).toBe('indisponible');
     expect(await echec(depot.enregistrerSeance(HISTORIQUE_FACTICE[0]!))).toBe('indisponible');
     expect(await echec(depot.enregistrerSeanceEnCours(ETAT_EN_COURS))).toBe('indisponible');
+    expect(await echec(depot.lirePreferences())).toBe('indisponible');
+    expect(await echec(depot.enregistrerPreferences(PREFERENCES_CHOISIES))).toBe('indisponible');
   });
 
   it('signale un stockage plein sans toucher à ce qui existe', async () => {

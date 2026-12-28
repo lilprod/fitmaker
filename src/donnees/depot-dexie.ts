@@ -1,9 +1,10 @@
 import Dexie, { type DexieOptions, type EntityTable } from 'dexie';
-import type { Depot, EtatLecteur, Profil, SeanceRealisee } from '../contrats';
+import type { Depot, EtatLecteur, Preferences, Profil, SeanceRealisee } from '../contrats';
 import { METHODES_PHASE_3, profilSeul } from './commun';
 import { traduireErreur } from './erreurs';
+import { preferencesCompletes } from './preferences';
 
-/** Profil et séance en cours n'existent qu'en un exemplaire. */
+/** Profil, préférences et séance en cours n'existent qu'en un exemplaire. */
 const CLE = 'courant';
 
 interface LigneUnique<T> {
@@ -21,6 +22,7 @@ interface LigneSeance {
 
 type Base = Dexie & {
   profil: EntityTable<LigneUnique<Profil>, 'cle'>;
+  preferences: EntityTable<LigneUnique<Preferences>, 'cle'>;
   seances: EntityTable<LigneSeance, 'id'>;
   enCours: EntityTable<LigneUnique<EtatLecteur>, 'cle'>;
 };
@@ -33,6 +35,7 @@ function ouvrirBase({ nom = 'fitmaker', ...options }: OptionsDepotDexie): Base {
   const base = new Dexie(nom, options) as Base;
   base.version(1).stores({
     profil: 'cle',
+    preferences: 'cle',
     seances: 'id, rang, [dateLocale+rang]',
     enCours: 'cle',
   });
@@ -57,6 +60,12 @@ export function creerDepotDexie(options: OptionsDepotDexie = {}): Depot {
     enregistrerProfil: (profil) =>
       proteger(async () => {
         await base.profil.put({ cle: CLE, valeur: profilSeul(profil) });
+      }),
+    lirePreferences: () =>
+      proteger(async () => preferencesCompletes((await base.preferences.get(CLE))?.valeur)),
+    enregistrerPreferences: (preferences) =>
+      proteger(async () => {
+        await base.preferences.put({ cle: CLE, valeur: preferencesCompletes(preferences) });
       }),
     lireHistorique: () =>
       proteger(async () => {
