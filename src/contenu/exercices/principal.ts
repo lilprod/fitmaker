@@ -145,7 +145,7 @@ export const PRINCIPAL: readonly Exercice[] = [
     erreursFrequentes: ['Pencher le buste en avant.', 'Poser le genou arrière d’un coup.'],
     respiration: 'Inspire en descendant, souffle en revenant.',
     plusFacileId: null,
-    plusDifficileId: null,
+    plusDifficileId: 'fente-arriere',
     animation: {
       vue: 'profil',
       images: [
@@ -198,7 +198,7 @@ export const PRINCIPAL: readonly Exercice[] = [
     erreursFrequentes: ['Monter trop haut en creusant le dos.', 'Tourner la tête pendant l’effort.'],
     respiration: 'Souffle en montant, inspire en descendant.',
     plusFacileId: null,
-    plusDifficileId: null,
+    plusDifficileId: 'pont-sur-une-jambe',
     animation: {
       vue: 'profil',
       images: [image(pont(0), 2000), image(pont(-30), 2000)],
@@ -328,7 +328,7 @@ export const PRINCIPAL: readonly Exercice[] = [
     erreursFrequentes: ['Creuser le dos.', 'Lever les fesses.'],
     respiration: 'Respire lentement pendant toute la posture.',
     plusFacileId: 'bras-jambe-opposes',
-    plusDifficileId: null,
+    plusDifficileId: 'planche',
     animation: {
       vue: 'profil',
       images: [image(appuiGenoux(-19, { points: [[70, 89], [83, 89.5]] }, -10), 4000)],
