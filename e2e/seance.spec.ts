@@ -339,7 +339,7 @@ test('après un rechargement ou un retour par l’accueil, la séance reprend o�
   await titre(page, nom!);
 
   await page.goto('/');
-  await titre(page, 'Tu avais commencé');
+  await titre(page, 'On reprend ?');
   await toucher(page, 'Reprendre la séance');
   await titre(page, 'Pause');
   await bouton(page, 'Reprendre').click();
@@ -546,17 +546,19 @@ test('« Réessayer plus tard » : retour à l’accueil, puis la séance suivan
   await quitterEnPanne(page);
   await bouton(page, 'Réessayer plus tard').click();
   await expect(page.getByRole('status')).toContainText('Séance mise de côté');
-  await panne(page, false);
-  await page.getByRole('link', { name: 'Retour à l’accueil' }).click();
-  await expect(bouton(page, 'Commencer')).toBeVisible();
   expect(await lire(page, 'seances')).toEqual([]);
+  await panne(page, false);
+  await bouton(page, 'Retour à l’accueil').click();
+  // Aujourd'hui range la séance dès son ouverture, une seule fois.
+  await expect(bouton(page, 'Commencer')).toBeVisible();
+  const rangee = [{ id: seanceAttendue().id, statut: 'abandonnee', actifSecondes: expect.any(Number) }];
+  expect(await lire(page, 'seances')).toMatchObject(rangee);
+  expect(await lire(page, 'enCours')).toEqual([]);
 
-  await bouton(page, 'Une autre séance').click();
   await bouton(page, 'Commencer').click();
   await expect(bouton(page, 'Quitter la séance')).toBeVisible();
   await page.clock.runFor(3000);
-  const historique = await lire<SeanceRealisee>(page, 'seances');
-  expect(historique).toMatchObject([{ id: seanceAttendue().id, statut: 'abandonnee' }]);
+  expect(await lire(page, 'seances')).toMatchObject(rangee);
   expect((await lire<EtatLecteur>(page, 'enCours'))[0]!.seance.id).not.toBe(seanceAttendue().id);
 });
 
