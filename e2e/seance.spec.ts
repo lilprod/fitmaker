@@ -430,7 +430,7 @@ test('voix et vibrations : débloquées par « Commencer », muettes au compte �
   expect(await dit(page)).toEqual([]);
   expect((await retours(page)).vibrations).toContainEqual([60]);
 
-  await bouton(page, 'Sons et voix').click();
+  await bouton(page, 'Sons, voix et vibrations').click();
   const fenetre = page.getByRole('dialog', { name: 'Sons, voix et vibrations' });
   await fenetre.getByRole('checkbox', { name: /^Voix/ }).click();
   await fenetre.getByRole('checkbox', { name: /^Vibrations/ }).click();
@@ -444,7 +444,7 @@ test('voix et vibrations : débloquées par « Commencer », muettes au compte �
   // Le réglage est enregistré : il tient après un rechargement.
   await page.reload();
   await titre(page, 'Pause');
-  await bouton(page, 'Sons et voix').click();
+  await bouton(page, 'Sons, voix et vibrations').click();
   await expect(fenetre.getByRole('checkbox', { name: /^Sons/ })).toBeChecked();
   await expect(fenetre.getByRole('checkbox', { name: /^Voix/ })).not.toBeChecked();
   await expect(fenetre.getByRole('checkbox', { name: /^Vibrations/ })).not.toBeChecked();
@@ -570,7 +570,7 @@ test.describe('téléphone couché', () => {
     await inscrire(page);
     await commencer(page, () => message(page, /./));
     await tientDansLecran(page, 'effort');
-    await bouton(page, 'Sons et voix').click();
+    await bouton(page, 'Sons, voix et vibrations').click();
     await tientDansLecran(page, 'son');
     await bouton(page, 'Revenir à la séance').scrollIntoViewIfNeeded();
     await bouton(page, 'Revenir à la séance').click();
@@ -617,7 +617,7 @@ for (const theme of ['Gymnase', 'Élan']) {
     });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'Élan' ? 'elan' : 'gymnase');
     await controler('effort');
-    await bouton(page, 'Sons et voix').click();
+    await bouton(page, 'Sons, voix et vibrations').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await controler('son');
     await bouton(page, 'Revenir à la séance').click();

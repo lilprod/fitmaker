@@ -223,7 +223,7 @@ describe('voix', () => {
     await ouvrir({ voix: false });
     await ecouler(2000);
     expect(dit()).toEqual([]);
-    await appuyer('Sons et voix');
+    await appuyer('Sons, voix et vibrations');
     await act(async () => void fireEvent.click(screen.getByRole('checkbox', { name: /^Voix/ })));
     await ecouler(700);
     expect(dit()).toContain('Ensuite\u00a0: Marche sur place.');
@@ -235,7 +235,7 @@ describe('voix', () => {
     await ecouler(15_000);
     expect(journal.every((p) => p === null)).toBe(true);
     expect(titre()).toBe('Marche sur place');
-    await appuyer('Sons et voix');
+    await appuyer('Sons, voix et vibrations');
     expect(screen.getByRole('dialog').textContent).toContain('Aucune voix française sur cet appareil');
   });
 
@@ -268,7 +268,7 @@ describe('vibrations', () => {
     await ouvrir();
     await ecouler(11_000);
     expect(titre()).toBe('Marche sur place');
-    await appuyer('Sons et voix');
+    await appuyer('Sons, voix et vibrations');
     expect(screen.getByRole('dialog').textContent).toContain('Impossibles sur cet appareil');
   });
 });

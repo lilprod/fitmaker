@@ -130,7 +130,7 @@ export function GraphiqueSemaines({ parSemaine }: Pick<Suivi, 'parSemaine'>) {
             {[...parSemaine].reverse().map((s, i) => (
               <tr key={s.lundi}>
                 <th scope="row">
-                  {ecrire(s.lundi, { day: 'numeric', month: 'long' })}
+                  {ecrire(s.lundi, { day: 'numeric', month: 'short' })}
                   {i === 0 && <small> en cours</small>}
                 </th>
                 {s.seances === 0 && s.minutesActives === 0 && i > 0 ? (

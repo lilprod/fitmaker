@@ -101,8 +101,8 @@ export function CadreSeance(p: ProprietesCadreSeance) {
           </div>
           <BoutonIcone
             icone={p.sonActif ? 'son' : 'muet'}
-            libelle="Sons et voix"
-            aria-pressed={p.sonActif}
+            libelle="Sons, voix et vibrations"
+            aria-haspopup="dialog"
             onClick={p.onSon}
           />
         </div>

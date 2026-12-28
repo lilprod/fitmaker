@@ -87,9 +87,9 @@ it('GraphiqueSemaines : un bloc par séance, et tout est dit en texte', () => {
   expect(container.querySelector('figcaption')).toHaveTextContent('23 séances et 5 h 45 en mouvement.');
   const lignes = [...container.querySelectorAll('tbody tr')].map((l) => l.textContent);
   expect(lignes).toHaveLength(12);
-  expect(lignes[0]).toMatch(/28 décembre en cours\s*2\s*30/);
+  expect(lignes[0]).toMatch(/28 déc\. en cours\s*2\s*30/);
   // Semaine sans séance : un repos, pas un zéro.
-  expect(lignes[5]).toBe('23 novembreRepos');
+  expect(lignes[5]).toBe('23 nov.Repos');
   expect(container.textContent).not.toMatch(NEGATIF);
 });
 

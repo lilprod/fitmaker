@@ -13,6 +13,9 @@
   min-height: 0;
   overflow-y: auto;
 }
+.colonnes > :focus-visible {
+  outline-offset: calc(-1 * var(--contour-focus));
+}
 .pied {
   flex: none;
   padding: var(--espace-s) var(--marge);
@@ -76,6 +79,9 @@
   }
 }
 @container ecran (min-width: 600px) and (max-width: 899px) {
+  .contenu.ensemble > .section {
+    max-width: none;
+  }
   .colonnes ~ .pied {
     max-width: none;
   }

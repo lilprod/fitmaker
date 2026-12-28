@@ -46,6 +46,8 @@
 .valeur {
   font: var(--graisse-chiffre) var(--t-valeur) / 0.76 var(--police-titre);
   letter-spacing: var(--interlettre-chiffre);
+  /* La boîte de la police dépasse la ligne : sans cela, la colonne défile pour rien. */
+  overflow: clip;
 }
 .unite,
 .ouverte {
@@ -206,5 +208,9 @@
   }
   .chiffres :is(th, td) {
     font-size: var(--texte-s);
+    vertical-align: bottom;
+  }
+  .chiffres thead th {
+    font-size: var(--texte-xs);
   }
 }

@@ -3,7 +3,7 @@ import type { Decor, Preferences } from '../../contrats';
 import { CATALOGUE } from '../../contenu';
 import { EXERCICES_FACTICES } from '../../exemples';
 import {
-  appliquerTheme, Bouton, BoutonIcone, Chargement, Choix, ChoixTheme, Dialogue, EtatVide, Filtres, GrilleExercices, Icone, ImportFichier,
+  appliquerTheme, Bouton, BoutonIcone, Chargement, Choix, ChoixTheme, Dialogue, DialogueEffacer, EtatVide, Filtres, GrilleExercices, Icone, ImportFichier,
   Interrupteur, LigneExercice, LigneReglage, ListeExercices, ListeReglages, Message, Onglets, PICTO_REPOS, PosesCles, PropositionNiveau,
   Reperes, Segments, Semaine, Silhouette, Sol, TuileExercice, Vignette, type EtatImport, type NomIcone,
 } from '../index';
@@ -48,6 +48,7 @@ export function Galerie() {
   const [unique, setUnique] = useState<string | null>('b');
   const [multiple, setMultiple] = useState<readonly string[]>(['a']);
   const [fenetre, setFenetre] = useState(false);
+  const [effacement, setEffacement] = useState(false);
   const [enPause, setEnPause] = useState(false);
   useEffect(() => appliquerTheme(prefs), [prefs]);
 
@@ -150,14 +151,22 @@ export function Galerie() {
           <Bouton variante="secondaire" onClick={() => setFenetre(true)}>
             Ouvrir une fenêtre
           </Bouton>
-          <Dialogue ouvert={fenetre} titre="Tout effacer ?" onFermer={() => setFenetre(false)}>
-            <p>Ton profil et tes séances seront supprimés de cet appareil.</p>
-            <Bouton onClick={() => setFenetre(false)}>Garder mes données</Bouton>
-            <Bouton variante="secondaire" onClick={() => setFenetre(false)}>
-              Tout effacer
-            </Bouton>
+          <Dialogue ouvert={fenetre} titre="Une question ?" onFermer={() => setFenetre(false)}>
+            <p>La croix et la touche Échap mènent à l’issue la moins lourde.</p>
+            <Bouton onClick={() => setFenetre(false)}>Issue douce</Bouton>
           </Dialogue>
-          <BoutonIcone icone="son" libelle="Sons et voix" aria-pressed />
+          <Bouton variante="secondaire" onClick={() => setEffacement(true)}>
+            Ouvrir un effacement en cours
+          </Bouton>
+          <DialogueEffacer
+            ouvert={effacement}
+            seances={24}
+            occupe
+            onAnnuler={() => setEffacement(false)}
+            onExporter={rien}
+            onEffacer={rien}
+          />
+          <BoutonIcone icone="son" libelle="Sons, voix et vibrations" aria-haspopup="dialog" />
           <BoutonIcone icone="retour" libelle="Retour" disabled />
           <Onglets
             actif="a"

@@ -175,11 +175,12 @@ describe('son', () => {
 
   test('coupés depuis la fenêtre : aucune note, la séance ne s’arrête pas', async () => {
     await ouvrir();
-    await appuyer('Sons et voix');
+    await appuyer('Sons, voix et vibrations');
     await case_('Sons').click();
     await case_('Voix').click();
     expect(preferencesRecues.at(-1)).toMatchObject({ sons: false, voix: false, vibrations: true });
-    expect(bouton('Sons et voix').getAttribute('aria-pressed')).toBe('false');
+    expect(bouton('Sons, voix et vibrations').getAttribute('aria-haspopup')).toBe('dialog');
+    expect(screen.getByRole('checkbox', { name: /^Sons/ })).toHaveProperty('ariaChecked', 'false');
     notes.length = 0;
     const avant = screen.getByRole('timer').textContent;
     await ecouler(1000);
@@ -192,7 +193,7 @@ describe('son', () => {
 
   test('chaque réglage se change seul', async () => {
     await ouvrir(generee(), { voix: false });
-    await appuyer('Sons et voix');
+    await appuyer('Sons, voix et vibrations');
     await case_('Vibrations').click();
     expect(preferencesRecues.at(-1)).toMatchObject({ sons: true, voix: false, vibrations: false });
     await case_('Voix').click();

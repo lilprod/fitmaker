@@ -1,4 +1,4 @@
-import type { MouseEvent, MouseEventHandler, ReactNode } from 'react';
+import { useEffect, useRef, type MouseEvent, type MouseEventHandler, type ReactNode } from 'react';
 import { classes } from './classes';
 import { Icone, type NomIcone } from './Icone';
 import styles from './Ecran.module.css';
@@ -18,12 +18,30 @@ export interface ProprietesEcran {
   onClickCapture?: MouseEventHandler;
 }
 
+/** Une colonne qui défile sans rien à actionner dedans doit quand même pouvoir défiler au clavier. */
+function rendreDefilables(contenu: HTMLElement) {
+  for (const colonne of contenu.children as HTMLCollectionOf<HTMLElement>) {
+    const defile = colonne.scrollHeight > colonne.clientHeight + 1 && getComputedStyle(colonne).overflowY === 'auto';
+    if (defile && !colonne.querySelector('button, a, input, summary')) colonne.tabIndex = 0;
+    else colonne.removeAttribute('tabindex');
+  }
+}
+
 /** Cadre de tous les écrans hors séance : défilement, marges, encoches, tailles adaptées. */
 export function Ecran({ children, pied, onglets, colonnes, onClickCapture }: ProprietesEcran) {
+  const contenu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const main = contenu.current;
+    if (!main || !colonnes || colonnes === 'ensemble') return;
+    const ajuster = () => rendreDefilables(main);
+    ajuster();
+    window.addEventListener('resize', ajuster);
+    return () => window.removeEventListener('resize', ajuster);
+  });
   return (
     <div className={styles.ecran} data-ambiance="page" onClickCapture={onClickCapture}>
       <div className={styles.cadre} data-adapte>
-        <main className={classes(styles.contenu, colonnes && (colonnes === 'ensemble' ? styles.ensemble : styles.colonnes), colonnes === 'panneau' && styles.panneau)}>{children}</main>
+        <main ref={contenu} className={classes(styles.contenu, colonnes && (colonnes === 'ensemble' ? styles.ensemble : styles.colonnes), colonnes === 'panneau' && styles.panneau)}>{children}</main>
         {pied && <div className={styles.pied}>{pied}</div>}
         {onglets}
       </div>
