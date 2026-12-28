@@ -355,6 +355,7 @@
     --t-ensuite-legende: var(--texte-s);
     --l-ensuite: 7rem;
     --h-ensuite: 2.5rem;
+    --marge: 1rem;
     --t-valeur: 4.5rem;
     --h-scene: 0rem;
     --cible-seance: 72px;
