@@ -6,6 +6,7 @@ import {
   appliquerTheme, Bouton, BoutonIcone, Chargement, Choix, ChoixTheme, Dialogue, Icone, LigneExercice, ListeExercices, Message,
   Onglets, PosesCles, Segments, Semaine, Silhouette, Sol, Vignette, type NomIcone,
 } from '../index';
+import { classes } from '../composants/classes';
 import { CERCLES, CHAT, OBJETS } from './animations';
 import { dose } from './donnees';
 import styles from './Galerie.module.css';
@@ -213,6 +214,20 @@ export function Galerie() {
             </div>
             <Sol />
           </div>
+        ))}
+      </div>
+
+      <h2>Séance, téléphone couché à 2 mètres</h2>
+      <div className={classes(styles.ecrans, styles.couches)}>
+        {MAQUETTES.filter((x) => x.couchee).map((x) => (
+          <Cas key={x.id} titre={x.titre}>
+            <iframe
+              key={`${prefs.theme}-${prefs.apparence}`}
+              title={`${x.titre}, couché`}
+              loading="lazy"
+              src={`?ecran=${x.id}&theme=${prefs.theme}&apparence=${prefs.apparence}`}
+            />
+          </Cas>
         ))}
       </div>
 

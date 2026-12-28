@@ -36,6 +36,13 @@
   border: var(--sol) solid var(--texte);
   border-radius: var(--arrondi-panneau);
 }
+.couches {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--h-cadre)), 1fr));
+}
+.couches iframe {
+  width: var(--h-cadre);
+  height: var(--l-cadre);
+}
 .ecrans h3,
 .composants h3 {
   font-size: var(--titre-s);

@@ -40,6 +40,7 @@ Direction « Gymnase » : la silhouette tient debout sur une ligne de sol, au-de
 - `mesure` : `{type:'temps', secondes, part}` (`part` = ce qui reste, de 1 à 0) ou `{type:'repetitions', nombre}` avec `onValider`.
 - **Repos** : `exercice` est l'exercice **à venir**, même si c'est une nouvelle série du même. Il s'affiche pose par pose, avec `cote` s'il se fait d'un côté.
 - `message` prend la place de la consigne (« On passe à plus facile. ») ; le lecteur gère sa durée. `annonce` : une phrase par étape pour les lecteurs d'écran, jamais chaque seconde.
+- **Téléphone couché** (hauteur ≤ 500 px) : rien à faire, `CadreSeance` se recompose seul. Personnage sur toute la hauteur, nom et compte lisibles à 2 mètres, quitter et son dans la marge gauche, consigne et suite à côté du compte. Mêmes propriétés, même ordre de lecture. Ne rien ajouter en haut de l'écran : la hauteur est comptée.
 - `DialogueGene` et `DialogueQuitter` se passent en enfants. Mettre en pause **avant** d'ouvrir l'une ou l'autre. Dans `DialogueGene`, « Arrêter la séance » reste toujours possible, et le message d'urgence ne se retire pas.
 
 ## Silhouette

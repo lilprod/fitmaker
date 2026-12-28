@@ -179,43 +179,147 @@
     align-items: center;
   }
 }
+/*
+ * Téléphone couché, posé au sol : lu à 2 mètres. Le personnage prend toute la hauteur, le nom et
+ * le compte tout le reste. Quitter et le son passent dans une marge ; consigne et suite à côté du compte.
+ */
 @container ecran (min-aspect-ratio: 1/1) and (max-height: 500px) {
   .piste {
     column-gap: var(--espace-m);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    padding-left: 0;
+    grid-template:
+      'marge scene etape etape' auto
+      'marge scene nom nom' auto
+      'marge scene compte consigne' minmax(0, 1fr)
+      'marge scene compte ensuite' auto
+      'marge scene gestes gestes' auto
+      'sol sol gestes gestes' var(--sol-seance) / var(--cible-seance) minmax(0, 1fr) auto minmax(min-content, 1fr);
   }
-  /* Cinq boutons sur une rangée : chacun garde sa largeur minimale. */
-  .piste:has(.gestes > div:first-child > :nth-child(2)) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+  /* Repos : les poses de l'exercice à venir ont besoin de largeur, rien n'est écrit à côté du compte. */
+  .piste:has(.scene > figure) {
+    grid-template-columns: var(--cible-seance) minmax(0, 1fr) auto minmax(min-content, var(--l-apres-compte));
+  }
+  .haut,
+  .texte,
+  .temps {
+    display: contents;
+  }
+  .haut > * {
+    grid-area: marge;
+    align-self: start;
+  }
+  .haut > :last-child {
+    margin-top: var(--cible-seance);
+  }
+  .haut > div {
+    grid-area: etape;
+    display: flex;
+    align-items: center;
+    gap: var(--espace-s);
+    padding-top: var(--espace-xs);
+  }
+  .haut p {
+    flex: none;
+    margin: 0;
+  }
+  .haut > div > [aria-hidden] {
+    flex: 1;
+  }
+  .nom {
+    grid-area: nom;
+    line-height: 0.95;
   }
   .consigne,
   .message {
-    margin-top: 0;
+    grid-area: consigne;
+    align-self: start;
+    margin-top: var(--espace-s);
+  }
+  .mesure {
+    grid-area: compte;
+    align-self: center;
+  }
+  .piste:has(.tresLong) .compte {
+    font-size: var(--t-compte-serre);
+  }
+  .ensuite {
+    grid-area: ensuite;
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--espace-xs);
+    padding-bottom: var(--espace-s);
+  }
+  .ensuite > div {
+    flex: none;
+    width: var(--h-ensuite);
+  }
+  .scene {
+    margin-top: var(--espace-s);
+  }
+  .sol {
+    margin-left: 0;
   }
   .gestes {
     display: flex;
     padding-bottom: var(--espace-xs);
   }
+  .action {
+    min-width: var(--cible-seance);
+  }
   .gestes > div:first-child {
-    flex: 1 1 0;
+    flex: 1.2 1 0;
   }
   .gestes > div:last-child {
     flex: 3 1 0;
+  }
+  .gestes > div:first-child:has(> :nth-child(2)) {
+    flex: 2.1 1 0;
   }
   .gestes:has(> div:first-child > :nth-child(2)),
   .gestes:has(> div:first-child > :nth-child(2)) > div {
     gap: var(--espace-2xs);
   }
-  .gestes > div:first-child:has(> :nth-child(2)) {
-    flex: 2 1 0;
-  }
-  .gestes > div:first-child:has(> :nth-child(2)) + div {
-    flex: 3 1 0;
-  }
   .fort {
-    flex-grow: 1;
+    flex-grow: 1.15;
     flex-direction: column;
     gap: var(--espace-2xs);
+  }
+}
+/* Couché, texte agrandi : les gestes prennent toute la largeur, le reste peut défiler au-dessus. */
+@container ecran (min-aspect-ratio: 1/1) and (max-height: 17rem) {
+  .piste,
+  .piste:has(.scene > figure) {
+    grid-template:
+      'marge scene etape etape' auto
+      'marge scene nom nom' auto
+      'marge scene compte consigne' auto
+      'marge scene compte ensuite' minmax(0, 1fr)
+      'sol sol sol sol' var(--sol-seance)
+      'gestes gestes gestes gestes' auto / var(--cible-seance) minmax(0, 1fr) auto minmax(0, 1.6fr);
+  }
+  .piste:has(.scene > figure) {
+    grid-template-columns: var(--cible-seance) minmax(0, 1.4fr) auto minmax(0, 1fr);
+  }
+  .sol {
+    margin-right: calc(-1 * var(--marge));
+  }
+  .mesure {
+    align-self: start;
+    margin-top: var(--espace-xs);
+  }
+  .haut p {
+    flex: 1;
+    text-align: left;
+  }
+  .haut > div > [aria-hidden],
+  .ensuite > div,
+  .action svg {
+    display: none;
+  }
+  .gestes {
+    padding: var(--espace-2xs) 0 var(--espace-2xs) var(--marge);
   }
 }
 /* Grand texte : le compte à rebours passe en premier, les gestes sur deux colonnes. */

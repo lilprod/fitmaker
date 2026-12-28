@@ -61,6 +61,8 @@ a {
 }
 .hors-ecran {
   position: absolute;
+  /* Sa taille est rattrapée : placé en bas d'un écran, il ne le fait pas défiler. */
+  margin: calc(-1 * var(--filet));
   width: var(--filet);
   height: var(--filet);
   overflow: hidden;

@@ -48,6 +48,7 @@
   --espace-2xl: 3rem;
   --colonne: 40rem;
   --l-grille: 8.5rem;
+  --l-onglets: 6.5rem;
   --l-vignette: 3.5rem;
   --h-vignette: 2.75rem;
   /* Page de démonstration */
@@ -360,26 +361,48 @@
     --t-suivant: min(3.25rem, 5.5cqw);
     --t-ensuite: min(2.25rem, 4cqw);
     --h-ensuite: min(9rem, 18cqh);
+    --l-ensuite: min(12rem, 15cqw);
     --h-scene-min: 0rem;
     --e-temps: 0rem;
   }
 }
+/* Téléphone couché : le compte prend toute la hauteur laissée par le nom et les gestes. */
 @container ecran (min-aspect-ratio: 1/1) and (max-height: 500px) {
   [data-adapte] {
-    --t-compte: 38cqh;
-    --t-consigne: var(--texte-s);
+    --t-nom: 3.75rem;
+    --t-nom-long: clamp(2.75rem, 6.6cqw, 3.75rem);
+    --t-nom-tres-long: 2.375rem;
+    --t-compte: clamp(38cqh, (100cqh - 12rem) / 0.72, 36cqw);
+    --t-compte-serre: clamp(32cqh, (100cqh - 13.25rem) / 0.72, 32cqw);
+    --l-apres-compte: 7.5rem;
+    --t-consigne: 1.125rem;
     --t-action: 1.375rem;
     --t-action-principale: 1.375rem;
     --t-ensuite: var(--titre-s);
-    --t-suivant: var(--titre-s);
+    --t-suivant: 2.25rem;
     --t-ensuite-legende: var(--texte-s);
     --l-ensuite: 7rem;
-    --h-ensuite: 2.5rem;
+    --h-ensuite: 2.75rem;
     --marge: 1rem;
     --t-valeur: 4.5rem;
     --h-scene: 0rem;
     --cible-seance: 72px;
     --cible-principale: 72px;
+  }
+}
+/* Couché et texte agrandi : les titres, déjà énormes, cessent de grandir ; le texte courant continue. */
+@container ecran (min-aspect-ratio: 1/1) and (max-height: 17rem) {
+  [data-adapte] {
+    --t-nom: 16cqh;
+    --t-nom-long: 15cqh;
+    --t-nom-tres-long: 11cqh;
+    --t-compte: 42cqh;
+    --t-compte-serre: 36cqh;
+    --t-suivant: 11cqh;
+    --t-ensuite: min(1.5rem, 10cqh);
+    --t-action: min(1.375rem, 5cqw);
+    --t-action-principale: min(1.375rem, 5cqw);
+    --marge: 16px;
   }
 }
 /* Grand texte : seuil en rem, il se déclenche donc quand la personne agrandit le texte. */
