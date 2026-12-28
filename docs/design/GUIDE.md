@@ -7,8 +7,7 @@ Pour tout voir : `npm run dev`, puis `/src/ui/demo.html`. Une maquette seule : `
 - Aucune couleur, taille ou durée hors de `variables.css` : un test le vérifie.
 - Une seule action `principal` par écran, dans `pied` ou dans `Terrain`.
 - Couleurs : uniquement les rôles `--fond --texte --texte-doux --separation --bord --voile --fort --sur-fort --focus`. Une surface : `data-ambiance="page | carte | terrain | effort | repos | pause"`.
-- `--bord` pour ce qui se touche (contraste 3), `--separation` pour un simple filet décoratif.
-- Espace insécable avant « ? », « ! » et « : ».
+- `--bord` pour ce qui se touche (contraste 3), `--separation` pour un filet décoratif.
 
 ## Thèmes
 - `appliquerTheme({ theme, apparence })` au démarrage, puis à chaque changement. Elle pose sur la racine `data-theme="gymnase | elan"` et `data-apparence="clair | sombre"`. Avec `systeme`, le second attribut est absent et l'appareil décide.
@@ -24,7 +23,6 @@ Pour tout voir : `npm run dev`, puis `/src/ui/demo.html`. Une maquette seule : `
 | `Bouton`, `BoutonIcone` | `principal`, `secondaire`, `lien` ; `icone` ; `occupe` pendant un enregistrement (garde le focus, ne répond plus). Icône seule : `libelle` obligatoire. |
 | `Choix` | Une réponse : l'appui répond, sans bouton « Continuer ». `multiple` : cases à cocher et bouton dans `pied`. `disposition` : `liste`, `grille`, `ligne` (2 ou 3 mots), `chiffres`. |
 | `EcranQuestion` | Une question de P1 ; la silhouette avance avec `rang`. À chaque question, le focus va au titre et un double appui ne répond qu'une fois : garder **le même** `EcranQuestion` d'une question à l'autre, sans `key`. |
-| `Section`, `Chargement` | Bloc avec marges et titre ; contenu en préparation. |
 | `Message` | `info`, `attention`, `succes`, `horsLigne` ; `titre` et `actions` facultatifs. |
 | `Dialogue` | Fenêtre modale : focus retenu puis rendu. `onFermer` (croix, Échap) mène toujours à l'issue la moins lourde. |
 | `ListeExercices`, `LigneExercice` | Programme et catalogue. Avec `onOuvrir`, la ligne devient un bouton. |
@@ -39,7 +37,6 @@ Pour tout voir : `npm run dev`, puis `/src/ui/demo.html`. Une maquette seule : `
 | `ImportFichier` | P7. L'écran tient `etat` : `pret`, `lecture`, `confirmer`, `importe`, `erreur`. Rien à remplacer : sauter `confirmer`. |
 | `DialogueEffacer` | P7. Case à cocher, puis « Tout effacer ». `erreur` : rien n'a été effacé. |
 | `EtatVide` | Rien à montrer : ce qui viendra là, et un bouton. Une panne prend un `Message`, pas un `EtatVide`. |
-| `Icone`, `PICTO_…` | Icônes ; petites animations (repos, fin, objectifs). |
 
 ## Séance (P3)
 `CadreSeance` ne contient aucune logique : il affiche ce qu'on lui donne et rapporte les gestes.
@@ -64,7 +61,7 @@ Pour tout voir : `npm run dev`, puis `/src/ui/demo.html`. Une maquette seule : `
 Pour écrire des poses (repère de 100 × 100, sol à y = 92) :
 - Profil tourné vers la droite, côté droit (`D`) devant. `piedG` et `piedD` sont les **chevilles** : y ≈ 89 pour un pied à plat, le dessin ajoute le pied. En planche, sur les orteils : y = 85 ; au-delà de 87,5, tibia couché, le pied s'allonge au sol.
 - Garder les mêmes longueurs de membres d'une image à l'autre. Une main ou un pied posé garde exactement ses coordonnées.
-- `dos` seulement s'il s'arrondit ou se creuse. `decor` obligatoire avec une chaise ou un mur.
+- `decor` obligatoire avec une chaise ou un mur.
 - `objet` obligatoire avec des haltères ou un élastique : il se déduit des mains et des pieds, rien d'autre à écrire. Élastique : garder les mains écartées d'au moins 15 pour qu'il se voie. Modèles : `OBJETS` dans `src/ui/demo/animations.ts`.
 
 ## Icône de l'application
@@ -72,6 +69,5 @@ Pour écrire des poses (repère de 100 × 100, sol à y = 92) :
 - `icone.svg` (onglet), `icone-192.png`, `icone-512.png` : usage `any`. `icone-maskable-192.png`, `icone-maskable-512.png` : usage `maskable`, à déclarer à part. `apple-touch-icon.png` : 180 px, sans coins.
 
 ## Tailles et accessibilité
-- `[data-adapte]` ajuste les tailles à l'écran. Les seuils sont dans `variables.css` : téléphone court, 600 px, 900 px, paysage, grand texte (200 %).
-- Zones tactiles : `--cible` (48 px) partout, `--cible-seance` (72 px) dans la séance.
+- `[data-adapte]` ajuste les tailles à l'écran. Les seuils sont dans `variables.css` : téléphone court, 600 px, 900 px, paysage, grand texte (200 %). Zones tactiles : `--cible` (48 px), `--cible-seance` (72 px).
 - Effort, repos et pause se distinguent sans couleur : personnage en couleurs et en mouvement ; mot « Repos » et poses immobiles ; mot « Pause » et personnage au trait.
