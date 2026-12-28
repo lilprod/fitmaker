@@ -187,6 +187,15 @@ describe.each(VERSIONS)('séance finie non enregistrée, dépôt %s', (_nom, nou
     ]);
   });
 
+  it('récupère une gêne que l’historique avait refusée, sans doublon', async () => {
+    const depot = nouveau();
+    await depot.enregistrerSeance(notee);
+    const genes = [...notee.genes, { zone: 'genou' as const, exerciceId: 'autre' }];
+    await depot.enregistrerSeanceEnCours({ ...finie(), statut: 'abandonnee', actifMs: 0, genes });
+    await effacer(depot);
+    expect(await depot.lireHistorique()).toMatchObject([{ id: INCONNUE.id, genes }]);
+  });
+
   it('ne touche pas à une séance déjà enregistrée', async () => {
     const depot = nouveau();
     const ecrite: SeanceRealisee = { ...notee, statut: 'terminee', ressenti: 'trop_dur' };

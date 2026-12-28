@@ -37,10 +37,10 @@ function etatInitial(seance: Seance, reprise: EtatLecteur | null): EtatLecteur {
 }
 
 export function LecteurSeance({
-  seance, reprise, entree, depot, preferences, onPreferences, onFin,
+  seance, reprise, entree, depot, preferences, onPreferences, onFin, onReporter,
 }: ProprietesLecteurSeance) {
   const [etat, setEtat] = useState(() => etatInitial(seance, reprise));
-  const [genes, setGenes] = useState<SeanceRealisee['genes']>([]);
+  const [genes, setGenes] = useState<SeanceRealisee['genes']>(reprise?.genes ?? []);
   const [fenetre, setFenetre] = useState<Fenetre>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [avertissements, setAvertissements] = useState<readonly string[]>(() =>
@@ -206,6 +206,12 @@ export function LecteurSeance({
 
   /* ───── Gêne ───── */
 
+  /** L'état en cours porte aussi les gênes : deux écritures valent mieux qu'une pour la sécurité. */
+  function porterGenes(toutes: SeanceRealisee['genes']) {
+    etatRef.current = { ...etatRef.current, genes: toutes };
+    setEtat(etatRef.current);
+  }
+
   const ouvrirSansIssue = () => {
     agir({ type: 'pause' });
     setFenetre({ calme: chercherCalme(etatRef.current, entreeRef.current) });
@@ -216,10 +222,11 @@ export function LecteurSeance({
       .catch(() => [])
       .then((lues) => {
         const dejaConnues = entree.historique.find((s) => s.id === etatRef.current.seance.id)?.genes ?? [];
-        const toutes = reunirGenes(dejaConnues, lues);
+        const toutes = reunirGenes(reunirGenes(etatRef.current.genes ?? [], dejaConnues), lues);
         if (toutes.length === 0) return;
         entreeRef.current = entreeAvecGenes(entreeRef.current, etatRef.current.seance, toutes);
         setGenes((avant) => reunirGenes(avant, toutes));
+        porterGenes(toutes);
         // La personne a pu reprendre avant la fin de la lecture.
         if (etatRef.current.statut === 'en_cours' && resteUnDanger(etatRef.current, toutes, entree.catalogue)) {
           ouvrirSansIssue();
@@ -236,6 +243,8 @@ export function LecteurSeance({
     entreeRef.current = suite;
     const toutes = reunirGenes(genes, [gene]);
     setGenes(toutes);
+    porterGenes(toutes);
+    void sauvegarde.etat(etatRef.current);
     void sauvegarde
       .seance({ ...realisee(etatRef.current, toutes), statut: 'abandonnee' })
       .catch(() => {});
@@ -345,7 +354,7 @@ export function LecteurSeance({
   });
 
   if (finie) {
-    return <FinSeance echec={echec} onReessayer={() => void enregistrerFin()} />;
+    return <FinSeance echec={echec} onReessayer={() => void enregistrerFin()} onReporter={onReporter} />;
   }
   // Avant le départ, `etat` est « pret » : un seul rendu, aussitôt remplacé.
   const vue = vueSeance(etat, entree.catalogue);

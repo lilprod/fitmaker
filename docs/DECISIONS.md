@@ -22,3 +22,5 @@
 | 2026-12-28 | Personnages habillés (visage, vêtements, baskets) et flèches de mouvement, à la place des silhouettes unies | Essai : les silhouettes ne montraient pas clairement l'exercice ; poses conservées, toujours sans fichier image |
 | 2026-12-28 | Contrats complétés pour la phase 3 : `Objet` (haltères, élastique), `ProposerNiveau`, `DemanderStockagePersistant` | Un exercice avec matériel doit montrer ce matériel ; le niveau se propose, il ne change jamais seul |
 | 2026-12-28 | Pompes au mur, puis classiques sur les pieds, à inclure en phase 3 | Question du commanditaire ; seules les pompes sur les genoux existaient |
+| 2026-12-28 | Contrats : `EtatLecteur.genes` et `onReporter` (facultatifs) | Une gêne signalée ne doit jamais se perdre, même si l'historique refuse l'écriture ; sortie propre quand la séance est mise de côté |
+| 2026-12-28 | `fente-sur-le-cote` devient unilatérale, faite à gauche puis à droite | Pied d'appui fixe et jambe tendue : seul dessin compréhensible |

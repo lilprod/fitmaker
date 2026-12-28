@@ -6,16 +6,19 @@ interface Proprietes {
   /** `gardee` : la séance finie a bien été mise de côté, le dépôt la sauvera plus tard. */
   echec: { gardee: boolean } | null;
   onReessayer: () => void;
+  /** Absent : l'accueil s'ouvre en rechargeant l'application. */
+  onReporter: (() => void) | undefined;
 }
 
 /**
  * Entre la dernière étape et l'écran de fin : le temps d'enregistrer, ou de dire que c'est raté. La
  * séance n'est signalée finie (`onFin`) qu'une fois écrite dans l'historique.
  */
-export function FinSeance({ echec, onReessayer }: Proprietes) {
+export function FinSeance({ echec, onReessayer, onReporter }: Proprietes) {
   const [plusTard, setPlusTard] = useState(false);
-  // Pleine page : l'application relit tout, et le contrat du lecteur n'a pas de sortie « sans fin ».
-  const accueil = (
+  const accueil = onReporter ? (
+    <Bouton onClick={onReporter}>Retour à l’accueil</Bouton>
+  ) : (
     <a className={styles.accueil} href={import.meta.env.BASE_URL}>
       Retour à l’accueil
     </a>

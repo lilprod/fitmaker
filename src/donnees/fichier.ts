@@ -77,6 +77,8 @@ const seance = z.object({
 
 const resultats = z.array(z.object({ indexEtape: indice, resultat: z.enum(['faite', 'passee']) }));
 
+const genes = z.array(z.object({ zone, exerciceId: z.string() }));
+
 const seanceRealisee = z.object({
   id: z.string(),
   seance,
@@ -85,7 +87,7 @@ const seanceRealisee = z.object({
   actifSecondes: positif,
   resultats,
   ressenti: z.enum(['trop_facile', 'bien', 'trop_dur']).nullable(),
-  genes: z.array(z.object({ zone, exerciceId: z.string() })),
+  genes,
 }) satisfies z.ZodType<SeanceRealisee>;
 
 const etatLecteur = z.object({
@@ -97,6 +99,7 @@ const etatLecteur = z.object({
   dernierTicMs: z.number().nullable(),
   actifMs: positif,
   resultats,
+  genes: genes.optional(),
 }) satisfies z.ZodType<EtatLecteur>;
 
 const donnees = z.object({

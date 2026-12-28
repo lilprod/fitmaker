@@ -201,6 +201,13 @@ export interface EtatLecteur {
   /** Temps d'exercice réel, repos et pauses exclus. */
   actifMs: number;
   resultats: readonly ResultatEtape[];
+  /** Gênes signalées, tenues par lecteur-seance : elles survivent même si l'historique refuse l'écriture. */
+  genes?: readonly GeneSignalee[];
+}
+
+export interface GeneSignalee {
+  zone: ZoneSensible;
+  exerciceId: string;
 }
 
 export interface ResultatEtape {
@@ -248,7 +255,7 @@ export interface SeanceRealisee {
   actifSecondes: number;
   resultats: readonly ResultatEtape[];
   ressenti: 'trop_facile' | 'bien' | 'trop_dur' | null;
-  genes: readonly { zone: ZoneSensible; exerciceId: string }[];
+  genes: readonly GeneSignalee[];
 }
 
 export interface Suivi {
@@ -302,6 +309,8 @@ export interface ProprietesLecteurSeance {
   onPreferences: (preferences: Preferences) => void;
   /** Appelé une fois, après l'enregistrement dans l'historique. `ressenti` vaut null : l'écran de fin le demande. */
   onFin: (seance: SeanceRealisee) => void;
+  /** Séance finie mais non enregistrée, mise de côté : retour à l'accueil sans écran de fin. */
+  onReporter?: () => void;
 }
 
 // ───────────── Interface visuelle (designer-ui-ux) ─────────────

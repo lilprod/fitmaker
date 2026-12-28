@@ -26,9 +26,15 @@ export function profilSeul(profil: Profil): Profil {
 export function seanceASauver(etat: EtatLecteur, deja: SeanceRealisee | undefined): SeanceRealisee | null {
   const { statut, seance, actifMs, resultats } = etat;
   if (statut !== 'terminee' && statut !== 'abandonnee') return null;
-  if (actifMs <= 0 || deja?.statut === 'terminee') return null;
+  if (deja?.statut === 'terminee') return null;
+  const connues = deja?.genes ?? [];
+  const nouvelles = (etat.genes ?? []).filter(
+    (g) => !connues.some((c) => c.zone === g.zone && c.exerciceId === g.exerciceId),
+  );
+  // Une gêne se garde toujours, même après une séance quittée aussitôt.
+  if (actifMs <= 0 && nouvelles.length === 0) return null;
   const actifSecondes = Math.round(actifMs / 1000);
-  if (deja && statut === 'abandonnee' && deja.actifSecondes >= actifSecondes) return null;
+  if (deja && statut === 'abandonnee' && deja.actifSecondes >= actifSecondes && nouvelles.length === 0) return null;
   return {
     id: seance.id,
     seance,
@@ -37,6 +43,6 @@ export function seanceASauver(etat: EtatLecteur, deja: SeanceRealisee | undefine
     actifSecondes,
     resultats,
     ressenti: deja?.ressenti ?? null,
-    genes: deja?.genes ?? [],
+    genes: [...connues, ...nouvelles],
   };
 }

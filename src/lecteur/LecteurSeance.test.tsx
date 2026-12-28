@@ -338,6 +338,25 @@ describe('« J’ai mal »', () => {
     expect(nombre()).toBe(30);
   });
 
+  test('historique en panne puis rechargement : la gêne reste écartée', async () => {
+    const vrai = depot;
+    depot = { ...vrai, enregistrerSeance: () => Promise.reject(new Error('panne')) };
+    const { unmount, entree } = await ouvrirApresEchauffement(MENU);
+    await avoirMal('Genou');
+    const attendue = [{ zone: 'genou', exerciceId: 'demi-squat' }];
+    const reprise = await enregistre();
+    expect(reprise.genes).toEqual(attendue);
+    expect(await vrai.lireHistorique()).toEqual([]);
+    unmount();
+
+    depot = vrai;
+    await ouvrir({ seance: reprise.seance, reprise, entree });
+    await appuyer('Reprendre');
+    await avoirMal('Épaule');
+    for (const id of await exercicesAVenir()) expect(fiche(id).zonesSollicitees).not.toContain('genou');
+    expect((await vrai.lireHistorique())[0]!.genes.map((g) => g.zone)).toEqual(['genou', 'epaule']);
+  });
+
   test('deux gênes de suite : le premier exercice gênant ne revient pas', async () => {
     await ouvrirApresEchauffement(MENU);
     await avoirMal('Genou');
@@ -515,6 +534,18 @@ describe('sauvegarde et reprise', () => {
     // Ce que fait le dépôt quand une autre séance prend la place.
     await vrai.enregistrerSeanceEnCours(null);
     expect(await vrai.lireHistorique()).toMatchObject([{ id: 'seance-essai', statut: 'abandonnee' }]);
+  });
+
+  test('« Réessayer plus tard » avec une sortie fournie : retour à l’accueil sans recharger', async () => {
+    depot = { ...depot, enregistrerSeance: () => Promise.reject(new Error('panne')) };
+    const onReporter = vi.fn();
+    await ouvrir({ onReporter });
+    await appuyer('Quitter la séance');
+    await appuyer('Quitter');
+    await appuyer('Réessayer plus tard');
+    await appuyer('Retour à l’accueil');
+    expect(onReporter).toHaveBeenCalledTimes(1);
+    expect(onFin).not.toHaveBeenCalled();
   });
 
   test('rien ne peut être écrit : on ne promet pas de garder la séance', async () => {
