@@ -37,3 +37,15 @@ export function useOnglet() {
     [naviguer],
   );
 }
+
+/**
+ * Après un effacement : revient à la première page de l'application, puis la recharge. Rien de ce qui
+ * était en mémoire ne survit, et le bouton retour n'a plus d'ancienne page où aller.
+ */
+export function repartirDeZero() {
+  const recharger = () => window.location.replace(import.meta.env.BASE_URL);
+  const rang = rangHistorique();
+  if (rang === 0) return recharger();
+  window.addEventListener('popstate', recharger, { once: true });
+  window.history.go(-rang);
+}

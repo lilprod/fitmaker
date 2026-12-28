@@ -1,6 +1,6 @@
 /**
  * Copie du thème et de l'apparence hors d'IndexedDB : sa lecture est immédiate, le bon thème est
- * posé avant le premier rendu. La référence reste le dépôt. À effacer avec les données (P7).
+ * posé avant le premier rendu. La référence reste le dépôt. Effacée avec les données.
  */
 import type { Preferences } from '../contrats';
 import { appliquerTheme } from '../ui';
@@ -19,6 +19,15 @@ export function lireApparenceMemorisee(): Apparence | null {
   } catch {
     // Stockage bloqué : le dépôt le signalera à l'écran, ici il n'y a rien à perdre.
     return null;
+  }
+}
+
+/** Avec les données : la copie s'efface aussi. */
+export function oublierApparence() {
+  try {
+    localStorage.removeItem(CLE);
+  } catch {
+    // Voir lireApparenceMemorisee.
   }
 }
 

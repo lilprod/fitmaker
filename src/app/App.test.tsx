@@ -139,7 +139,7 @@ describe('parcours', () => {
   test('le thème change tout de suite et il est enregistré', async () => {
     const depot = await depotAvecProfil();
     const personne = ouvrir(depot, '/reglages');
-    await personne.click(screen.getByRole('button', { name: /Élan/ }));
+    await personne.click(await screen.findByRole('button', { name: /Élan/ }));
     expect(document.documentElement.dataset.theme).toBe('elan');
     expect((await depot.lirePreferences()).theme).toBe('elan');
   });
@@ -147,7 +147,7 @@ describe('parcours', () => {
   test('un réglage non enregistré est signalé', async () => {
     const enregistrerPreferences = vi.fn(() => Promise.reject(new ErreurDepot('stockage_plein')));
     const personne = ouvrir({ ...(await depotAvecProfil()), enregistrerPreferences }, '/reglages');
-    await personne.click(screen.getByRole('button', { name: 'Sombre' }));
+    await personne.click(await screen.findByRole('button', { name: 'Sombre' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('stockage de ton appareil est plein');
   });
 });

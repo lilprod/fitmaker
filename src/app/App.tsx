@@ -8,6 +8,8 @@ import { Fiche } from '../ecrans/Fiche';
 import { Fin } from '../ecrans/Fin';
 import { Jour } from '../ecrans/Jour';
 import { Reglages } from '../ecrans/Reglages';
+import { Sante } from '../ecrans/Sante';
+import { Securite } from '../ecrans/Securite';
 import { Seance } from '../ecrans/Seance';
 import { Suivi } from '../ecrans/Suivi';
 import { appliquerApparence } from './apparence';
@@ -28,9 +30,15 @@ export function App({ depot, preferencesInitiales }: { depot: Depot; preferences
     },
     [depot],
   );
+  const rechargerPreferences = useCallback(async () => {
+    const lues = await depot.lirePreferences();
+    setPreferences(lues);
+    appliquerApparence(lues);
+    setErreur(null);
+  }, [depot]);
   const application = useMemo(
-    () => ({ depot, preferences, changerPreferences, erreurPreferences }),
-    [depot, preferences, changerPreferences, erreurPreferences],
+    () => ({ depot, preferences, changerPreferences, erreurPreferences, rechargerPreferences }),
+    [depot, preferences, changerPreferences, erreurPreferences, rechargerPreferences],
   );
 
   return (
@@ -45,6 +53,8 @@ export function App({ depot, preferencesInitiales }: { depot: Depot; preferences
           <Route path="/exercices/:id" element={<Fiche />} />
           <Route path="/suivi" element={<Suivi />} />
           <Route path="/reglages" element={<Reglages />} />
+          <Route path="/reglages/sante" element={<Sante />} />
+          <Route path="/reglages/securite" element={<Securite />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Rempart>

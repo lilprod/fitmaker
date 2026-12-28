@@ -9,6 +9,8 @@ export interface Application {
   /** Applique tout de suite, puis enregistre. */
   changerPreferences: (preferences: Preferences) => void;
   erreurPreferences: string | null;
+  /** Après un import : relit et applique le thème et les réglages du dépôt. */
+  rechargerPreferences: () => Promise<void>;
 }
 
 export const ContexteApplication = createContext<Application | null>(null);
