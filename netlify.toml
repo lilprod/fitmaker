@@ -1,0 +1,29 @@
+# Essai sur téléphone : site statique, aucune fonction ni variable d'environnement.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Application à page unique : toute adresse inconnue ouvre l'application.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    # Seules nos propres ressources sont permises (aucun autre domaine).
+    Content-Security-Policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    # Application en essai, non relue par un professionnel : pas de moteurs de recherche.
+    X-Robots-Tag = "noindex, nofollow"
+
+# Le service worker doit toujours être revérifié, sinon les corrections n'arrivent pas.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
