@@ -30,7 +30,7 @@ S'il manque des exercices, le générateur répond `catalogue_insuffisant`. Il n
 - Le niveau du profil ne change jamais sans l'accord de la personne.
 
 ## 4. Pendant l'effort
-« J'ai mal » met en pause immédiatement, puis propose un autre exercice ou l'arrêt. En cas de douleur à la poitrine, de malaise ou d'essoufflement anormal, l'écran dit d'arrêter et d'appeler les secours (112 en Europe, sinon le numéro local).
+« J'ai mal » met en pause immédiatement, puis propose un autre exercice ou l'arrêt. Les exercices à venir qui chargent la même zone sont remplacés aussi, et l'exercice gênant ne peut pas revenir pendant la séance. Si aucun remplacement sûr n'existe, l'application propose de passer au retour au calme ou d'arrêter. En cas de douleur à la poitrine, de malaise ou d'essoufflement anormal, l'écran dit d'arrêter et d'appeler les secours (112 en Europe, sinon le numéro local).
 
 ## 5. Ton
 - On valorise la régularité et les sensations. Jamais le poids, la minceur, les calories ou une comparaison.

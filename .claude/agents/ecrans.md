@@ -21,6 +21,7 @@ Relier les briques en un parcours où l'on sait toujours quoi faire ensuite.
 - La séance du jour reste la même après un rechargement ; « une autre séance » change la graine.
 - `catalogue_insuffisant` : explique la cause et propose un réglage à changer, sans inciter à retirer une zone sensible.
 - Effacer les données demande une confirmation et propose l'export avant.
+- Affiche les `ErreurDepot` ; pas de repli silencieux sur le dépôt en mémoire.
 - Le bouton retour du téléphone fonctionne partout.
 - Le thème enregistré s'applique dès le premier affichage, sans éclair d'une autre couleur, et change sans rechargement.
 

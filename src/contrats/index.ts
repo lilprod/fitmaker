@@ -148,7 +148,10 @@ export type ResultatSeance =
 
 export type GenererSeance = (entree: EntreeGenerateur) => ResultatSeance;
 
-/** Remplace toutes les étapes restantes de cet exercice, à partir de `indexEtape`. */
+/**
+ * Remplace toutes les étapes restantes de cet exercice, à partir de `indexEtape`.
+ * En cas de gêne, remplace aussi les exercices à venir qui chargent la même zone.
+ */
 export type RemplacerExercice = (
   seance: Seance,
   indexEtape: number,
@@ -162,6 +165,8 @@ export interface EtatLecteur {
   statut: 'pret' | 'en_cours' | 'pause' | 'terminee' | 'abandonnee';
   seance: Seance;
   indexEtape: number;
+  /** « Précédent » ne remonte jamais avant : 0 au départ, étape courante après un remplacement. */
+  indexMinimal: number;
   /** Temps écoulé dans l'étape, pauses exclues. */
   ecouleEtapeMs: number;
   /** Horodatage du dernier passage dans `reduire`. Null avant le départ. */

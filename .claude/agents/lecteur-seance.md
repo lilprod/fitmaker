@@ -21,6 +21,8 @@ Guider la personne du premier au dernier exercice sans qu'elle touche son télé
 - Voix française absente : garde les sons et le texte.
 - La voix ne couvre pas le compte à rebours et ne se superpose jamais à elle-même.
 - Le lecteur d'écran annonce les étapes, pas chaque seconde.
+- Après chaque « J'ai mal », passe l'entrée par `ajouterGene` du moteur avant le remplacement suivant. Prévois le remplacement refusé.
+- Séance finie : `enregistrerSeance` avec l'id de la séance, puis `enregistrerSeanceEnCours(null)`.
 - Aucun calcul de temps ici : tout vient de `reduireLecteur`.
 
 ## Terminé quand
