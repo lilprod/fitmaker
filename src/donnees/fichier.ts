@@ -71,6 +71,7 @@ const seance = z.object({
   dateLocale: date,
   graine: z.number(),
   objectif,
+  niveau: niveau.optional(),
   etapes: z.array(etape),
   dureeEstimeeSecondes: positif,
 }) satisfies z.ZodType<Seance>;

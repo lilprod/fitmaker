@@ -269,6 +269,7 @@ export const genererSeance: GenererSeance = (entree: EntreeGenerateur) => {
     dateLocale,
     graine,
     objectif: profil.objectif,
+    niveau: profil.niveau,
     etapes,
     dureeEstimeeSecondes: dureeTotale(etapes),
   };

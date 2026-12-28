@@ -145,10 +145,13 @@ const DURES_POUR_DESCENDRE = 2;
 /**
  * Monter : 4 « trop facile » de suite, vraiment faites, sans absence ni gêne récente ni avis conseillé.
  * Descendre : 2 « trop dur » de suite. Le multiple exact évite de redemander à chaque séance après un refus.
- * L'historique ne dit pas à quel niveau une séance a été faite : l'appelant ne propose qu'une fois par
- * séance, au moment du ressenti ; sinon un accord serait suivi aussitôt d'une nouvelle proposition.
+ * Seules comptent les séances faites depuis le dernier changement de niveau : un accord n'est jamais
+ * suivi aussitôt d'une nouvelle proposition.
  */
-export const proposerNiveau: ProposerNiveau = (profil, historique, dateLocale) => {
+export const proposerNiveau: ProposerNiveau = (profil, tout, dateLocale) => {
+  const historique = tout.slice(
+    tout.findLastIndex(({ seance: { niveau } }) => niveau !== undefined && niveau !== profil.niveau) + 1,
+  );
   const serie = (accepte: (s: SeanceRealisee) => boolean) =>
     historique.length - 1 - historique.findLastIndex((s) => !accepte(s));
 
@@ -163,7 +166,7 @@ export const proposerNiveau: ProposerNiveau = (profil, historique, dateLocale) =
   const permis =
     profil.niveau < 3 &&
     profil.avisMedical !== 'conseille' &&
-    genesRecentes(historique, dateLocale).length === 0 &&
+    genesRecentes(tout, dateLocale).length === 0 &&
     dernieres.every((s) => mesurer(s) !== null && effortFait(s) >= EFFORT_FAIT_MIN) &&
     dates.every((date, i) => i === 0 || !absence(dates[i - 1]!, date));
   return permis ? ((profil.niveau + 1) as Niveau) : null;

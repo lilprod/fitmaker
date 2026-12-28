@@ -24,3 +24,6 @@
 | 2026-12-28 | Pompes au mur, puis classiques sur les pieds, à inclure en phase 3 | Question du commanditaire ; seules les pompes sur les genoux existaient |
 | 2026-12-28 | Contrats : `EtatLecteur.genes` et `onReporter` (facultatifs) | Une gêne signalée ne doit jamais se perdre, même si l'historique refuse l'écriture ; sortie propre quand la séance est mise de côté |
 | 2026-12-28 | `fente-sur-le-cote` devient unilatérale, faite à gauche puis à droite | Pied d'appui fixe et jambe tendue : seul dessin compréhensible |
+| 2026-12-28 | `Seance.niveau` (facultatif) ; seules les séances faites depuis le dernier changement comptent pour proposer un niveau | Accepter le niveau 2 ne doit pas faire proposer aussitôt le niveau 3 |
+| 2026-12-28 | Épaule, dos et genou (ou hanche, ou cheville) sensibles à la fois : l'application refuse et l'explique | Trop peu d'exercices honnêtement sans risque ; à voir avec le professionnel qui relira le catalogue |
+| 2026-12-28 | « Trop dur » : 15 % de volume en moins ; niveau proposé après 4 « trop facile » ou 2 « trop dur » | Chiffres choisis par prudence, à faire valider par le professionnel |

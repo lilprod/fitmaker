@@ -138,6 +138,8 @@ export interface Seance {
   dateLocale: DateLocale;
   graine: number;
   objectif: Objectif;
+  /** Niveau du profil à la création. Absent des séances d'avant la phase 3. */
+  niveau?: Niveau;
   etapes: readonly Etape[];
   dureeEstimeeSecondes: number;
 }

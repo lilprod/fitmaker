@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { EntreeGenerateur, Etape, Profil, Seance, SeanceRealisee } from '../contrats';
+import type { Niveau, EntreeGenerateur, Etape, Profil, Seance, SeanceRealisee } from '../contrats';
 import { CATALOGUE, entree, exercice, passee, s } from './essais/catalogue';
 import { effort, faite, jour, part, reussir, secondesDe } from './essais/historique';
 import { ajouterGene, genererSeance, proposerNiveau, remplacerExercice, verifierSeance } from '.';
@@ -232,7 +232,9 @@ describe('limites', () => {
 });
 
 describe('proposerNiveau', () => {
-  const base = reussir(entree());
+  /** Sans niveau, comme les séances enregistrées avant la phase 3. */
+  const base = { ...reussir(entree()) };
+  delete base.niveau;
   /** Une séance tous les 2 jours, la dernière il y a 2 jours. */
   const suite = (...passes: Partial<SeanceRealisee>[]) =>
     passes.map((p, i) => faite(base, jour(DEBUT + 2 * (i - passes.length)), p));
@@ -251,6 +253,17 @@ describe('proposerNiveau', () => {
     expect(proposer(suite(...quatre), { niveau: 1 })).toBe(2);
     expect(proposer(suite({}, ...quatre), { niveau: 2 })).toBe(3);
     expect(proposer(suite(...quatre), { niveau: 3 })).toBeNull();
+  });
+
+  test('après un accord, rien de nouveau avant quatre séances au nouveau niveau', () => {
+    const au = (niveau: Niveau, passees: SeanceRealisee[]) =>
+      passees.map((s) => ({ ...s, seance: { ...s.seance, niveau } }));
+    const avant = au(1, suite(...quatre));
+    expect(proposer(avant, { niveau: 1 })).toBe(2);
+    expect(proposer(avant, { niveau: 2 })).toBeNull();
+    expect(proposer([...avant, ...au(2, suite(facile, facile, facile))], { niveau: 2 })).toBeNull();
+    expect(proposer([...avant, ...au(2, suite(...quatre))], { niveau: 2 })).toBe(3);
+    expect(proposer(au(3, suite(dur, dur)), { niveau: 2 })).toBeNull();
   });
 
   test('après un refus, la question revient quatre séances plus tard', () => {
