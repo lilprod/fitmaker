@@ -25,8 +25,8 @@ function entreeDe(etat: EtatLecteur, deja: SeanceRealisee | undefined): SeanceRe
     seance: etat.seance,
     dateLocale: etat.seance.dateLocale,
     statut: etat.statut === 'terminee' ? 'terminee' : 'abandonnee',
-    actifSecondes: Math.max(actif, deja?.actifSecondes ?? 0),
-    resultats: deja && deja.actifSecondes > actif ? deja.resultats : etat.resultats,
+    actifSecondes: actif,
+    resultats: etat.resultats,
     ressenti: deja?.ressenti ?? null,
     genes,
   };

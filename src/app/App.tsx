@@ -9,6 +9,7 @@ import { Fin } from '../ecrans/Fin';
 import { Jour } from '../ecrans/Jour';
 import { Reglages } from '../ecrans/Reglages';
 import { Seance } from '../ecrans/Seance';
+import { Suivi } from '../ecrans/Suivi';
 import { appliquerApparence } from './apparence';
 import { Rempart } from './Rempart';
 
@@ -42,6 +43,7 @@ export function App({ depot, preferencesInitiales }: { depot: Depot; preferences
           <Route path="/fin/:id" element={<Fin />} />
           <Route path="/exercices" element={<Exercices />} />
           <Route path="/exercices/:id" element={<Fiche />} />
+          <Route path="/suivi" element={<Suivi />} />
           <Route path="/reglages" element={<Reglages />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
