@@ -1,0 +1,231 @@
+/**
+ * Contrats partagés de FitMaker. Fichier GELÉ : seul l'orchestrateur le modifie.
+ * Aucune logique ici, uniquement des types.
+ */
+
+// ───────────── Vocabulaire ─────────────
+
+/** 1 = débutant ou reprise, 2 = régulier, 3 = confirmé. */
+export type Niveau = 1 | 2 | 3;
+export type Objectif = 'bouger_plus' | 'renforcement' | 'cardio' | 'mobilite';
+export type Materiel = 'tapis' | 'chaise' | 'mur' | 'elastique' | 'halteres';
+export type ZoneSensible = 'nuque' | 'epaule' | 'poignet' | 'dos' | 'hanche' | 'genou' | 'cheville';
+export type Mouvement =
+  | 'squat' | 'fente' | 'charniere_hanche' | 'pousser' | 'tirer'
+  | 'gainage' | 'cardio' | 'mobilite' | 'etirement';
+export type Phase = 'echauffement' | 'principal' | 'retour_au_calme';
+/** Date civile de l'appareil, « AAAA-MM-JJ ». Jamais de conversion UTC. */
+export type DateLocale = string;
+
+// ───────────── Catalogue (contenu-exercices) ─────────────
+
+export type Articulation =
+  | 'tete' | 'cou' | 'bassin'
+  | 'epauleG' | 'coudeG' | 'mainG' | 'epauleD' | 'coudeD' | 'mainD'
+  | 'hancheG' | 'genouG' | 'piedG' | 'hancheD' | 'genouD' | 'piedD';
+
+/** Repère 100 × 100, origine en haut à gauche, sol à y = 92. */
+export type Pose = Record<Articulation, readonly [x: number, y: number]>;
+
+/** 1 image pour une posture tenue, 2 à 4 pour un mouvement. Lue en boucle. */
+export interface Animation {
+  vue: 'profil' | 'face';
+  images: readonly { pose: Pose; /** transition vers l'image suivante */ dureeMs: number }[];
+}
+
+export type Cible =
+  | { type: 'duree'; secondes: number }
+  | { type: 'repetitions'; nombre: number; /** sert à estimer la durée */ secondesParRepetition: number };
+
+export interface Exercice {
+  /** Stable, minuscules et tirets : « squat-chaise ». Jamais réutilisé ni renommé. */
+  id: string;
+  nom: string;
+  mouvement: Mouvement;
+  phases: readonly Phase[];
+  niveau: Niveau;
+  impact: 'sans_saut' | 'saut';
+  /** Tout le matériel indispensable. Vide = aucun. */
+  materiel: readonly Materiel[];
+  /** Zones chargées de façon notable : l'exercice est exclu si l'une est déclarée sensible. */
+  zonesSollicitees: readonly ZoneSensible[];
+  /** Vrai : l'exercice est fait à gauche puis à droite, `cible` vaut par côté. */
+  unilateral: boolean;
+  cible: Cible;
+  /** 2 à 4 phrases courtes à l'impératif, lisibles et prononçables pendant l'effort. */
+  consignes: readonly string[];
+  erreursFrequentes: readonly string[];
+  respiration: string;
+  plusFacileId: string | null;
+  plusDifficileId: string | null;
+  animation: Animation;
+}
+
+// ───────────── Profil (ecrans, donnees-suivi) ─────────────
+
+export interface Profil {
+  niveau: Niveau;
+  objectif: Objectif;
+  minutesParSeance: 10 | 15 | 20 | 30;
+  /** Objectif hebdomadaire. */
+  seancesParSemaine: 2 | 3 | 4 | 5;
+  materiel: readonly Materiel[];
+  zonesSensibles: readonly ZoneSensible[];
+  /** Vrai : aucun exercice à saut (voisins, articulations, préférence). */
+  sansSaut: boolean;
+  /** Conclusion du questionnaire de sécurité. Les réponses ne sont jamais conservées. */
+  avisMedical: 'non_necessaire' | 'conseille' | 'obtenu';
+}
+
+// ───────────── Séance et générateur (moteur-seance) ─────────────
+
+export type Etape =
+  | {
+      type: 'exercice';
+      phase: Phase;
+      exerciceId: string;
+      serie: number;
+      series: number;
+      cote: 'gauche' | 'droite' | null;
+      cible: Cible;
+    }
+  | { type: 'repos'; phase: Phase; secondes: number };
+
+export interface Seance {
+  id: string;
+  dateLocale: DateLocale;
+  graine: number;
+  objectif: Objectif;
+  etapes: readonly Etape[];
+  dureeEstimeeSecondes: number;
+}
+
+export interface EntreeGenerateur {
+  profil: Profil;
+  catalogue: readonly Exercice[];
+  /** De la plus ancienne à la plus récente. */
+  historique: readonly SeanceRealisee[];
+  dateLocale: DateLocale;
+  /** Même entrée, même graine : même séance. */
+  graine: number;
+}
+
+export type ResultatSeance =
+  | { ok: true; seance: Seance }
+  | { ok: false; raison: 'catalogue_insuffisant'; mouvementsManquants: readonly Mouvement[] };
+
+export type GenererSeance = (entree: EntreeGenerateur) => ResultatSeance;
+
+/** Remplace toutes les étapes restantes de cet exercice, à partir de `indexEtape`. */
+export type RemplacerExercice = (
+  seance: Seance,
+  indexEtape: number,
+  motif: { type: 'trop_dur' } | { type: 'gene'; zone: ZoneSensible },
+  entree: EntreeGenerateur,
+) => ResultatSeance;
+
+// ───────────── Lecteur : machine à états pure (moteur-seance), affichée par lecteur-seance ─────────────
+
+export interface EtatLecteur {
+  statut: 'pret' | 'en_cours' | 'pause' | 'terminee' | 'abandonnee';
+  seance: Seance;
+  indexEtape: number;
+  /** Temps écoulé dans l'étape, pauses exclues. */
+  ecouleEtapeMs: number;
+  /** Horodatage du dernier passage dans `reduire`. Null avant le départ. */
+  dernierTicMs: number | null;
+  /** Temps d'exercice réel, repos et pauses exclus. */
+  actifMs: number;
+  resultats: readonly ResultatEtape[];
+}
+
+export interface ResultatEtape {
+  indexEtape: number;
+  resultat: 'faite' | 'passee';
+}
+
+export type ActionLecteur =
+  | { type: 'demarrer' }
+  | { type: 'tic' }
+  | { type: 'pause' }
+  | { type: 'reprendre' }
+  /** L'utilisateur a fini ses répétitions. */
+  | { type: 'valider' }
+  | { type: 'passer' }
+  | { type: 'precedent' }
+  /** Nouvelle séance issue de `RemplacerExercice`. */
+  | { type: 'remplacer'; seance: Seance }
+  | { type: 'abandonner' };
+
+/** À traduire en son, voix ou vibration. Émis une seule fois. */
+export type SignalLecteur =
+  | { type: 'debut_etape'; indexEtape: number }
+  | { type: 'compte_a_rebours'; secondes: 3 | 2 | 1 }
+  | { type: 'mi_temps' }
+  /** L'application a été suspendue : la séance s'est mise en pause seule. */
+  | { type: 'pause_automatique' }
+  | { type: 'fin_seance' };
+
+export type CreerLecteur = (seance: Seance) => EtatLecteur;
+export type ReduireLecteur = (
+  etat: EtatLecteur,
+  action: ActionLecteur,
+  maintenantMs: number,
+) => { etat: EtatLecteur; signaux: readonly SignalLecteur[] };
+
+// ───────────── Historique, suivi, stockage (donnees-suivi) ─────────────
+
+export interface SeanceRealisee {
+  id: string;
+  seance: Seance;
+  /** Date de début : une séance finie après minuit compte pour la veille. */
+  dateLocale: DateLocale;
+  statut: 'terminee' | 'abandonnee';
+  actifSecondes: number;
+  resultats: readonly ResultatEtape[];
+  ressenti: 'trop_facile' | 'bien' | 'trop_dur' | null;
+  genes: readonly { zone: ZoneSensible; exerciceId: string }[];
+}
+
+export interface Suivi {
+  /** Semaine civile, du lundi au dimanche. */
+  semaine: { seances: number; objectif: number; minutesActives: number };
+  /** Semaines consécutives où l'objectif est atteint ; la semaine en cours ne casse rien. */
+  semainesReussies: number;
+  /** 12 dernières semaines, la plus ancienne d'abord. */
+  parSemaine: readonly { lundi: DateLocale; seances: number; minutesActives: number }[];
+  totalSeances: number;
+}
+
+export type CalculerSuivi = (
+  historique: readonly SeanceRealisee[],
+  profil: Profil,
+  aujourdhui: DateLocale,
+) => Suivi;
+
+export interface Depot {
+  lireProfil(): Promise<Profil | null>;
+  enregistrerProfil(profil: Profil): Promise<void>;
+  /** De la plus ancienne à la plus récente. */
+  lireHistorique(): Promise<readonly SeanceRealisee[]>;
+  /** Remplace l'entrée de même id : sert aussi à ajouter le ressenti après coup. */
+  enregistrerSeance(seance: SeanceRealisee): Promise<void>;
+  /** Séance interrompue (appel, fermeture), à proposer au retour. */
+  lireSeanceEnCours(): Promise<EtatLecteur | null>;
+  enregistrerSeanceEnCours(etat: EtatLecteur | null): Promise<void>;
+  exporter(): Promise<string>;
+  /** Tout ou rien : un fichier invalide ne modifie rien. */
+  importer(json: string): Promise<{ ok: true; seances: number } | { ok: false; raison: string }>;
+  toutEffacer(): Promise<void>;
+}
+
+// ───────────── Interface visuelle (designer-ui-ux) ─────────────
+
+export interface ProprietesSilhouette {
+  animation: Animation;
+  /** Inverse gauche et droite pour les exercices unilatéraux. */
+  miroir?: boolean;
+  enPause?: boolean;
+  /** Texte alternatif : nom de l'exercice. */
+  libelle: string;
+}
