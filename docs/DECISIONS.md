@@ -17,3 +17,4 @@
 | 2026-12-28 | Une gêne remplace aussi les exercices à venir qui chargent la même zone, et « Précédent » ne remonte pas avant un remplacement | Plus strict que la règle initiale : un exercice douloureux ne doit pas revenir |
 | 2026-12-28 | Sans remplacement sûr, la séance est écourtée vers un retour au calme (`EcourterSeance`) | Permet de finir en sécurité plutôt que d'arrêter net |
 | 2026-12-28 | Pendant un repos, « Trop dur » et « J'ai mal » visent l'exercice qui vient d'être fait, et l'écran le nomme | C'est le moment où l'on s'en rend compte ; l'écran montre l'exercice suivant, il faut lever le doute |
+| 2026-12-28 | R6 précisée pour une séance écourtée | Arrêter tôt ne doit pas obliger à finir l'échauffement |

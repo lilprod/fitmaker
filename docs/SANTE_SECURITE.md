@@ -17,7 +17,7 @@ L'application s'adresse aux adultes ; l'écran le précise.
 - **R3** Aucun exercice d'un niveau supérieur à celui du profil.
 - **R4** Aucun matériel que la personne n'a pas.
 - **R5** Si `avisMedical` vaut `conseille` : niveau 1 et sans saut uniquement, quel que soit le profil.
-- **R6** Toute séance commence par un échauffement (au moins 2 min) et finit par un retour au calme (au moins 1 min).
+- **R6** Toute séance commence par un échauffement (au moins 2 min) et finit par un retour au calme (au moins 1 min). Seule exception : une séance écourtée après une gêne peut n'avoir pas fini son échauffement, mais elle ne contient plus aucun effort après.
 - **R7** Pas plus de 2 exercices de suite du même `mouvement` dans la phase principale.
 - **R8** Une gêne signalée sur un exercice l'exclut pendant 14 jours. Deux gênes sur la même zone en 14 jours excluent la zone et proposent de la déclarer sensible.
 
