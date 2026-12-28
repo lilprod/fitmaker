@@ -44,11 +44,20 @@ export type Decor =
   /** `x` : face du mur ; `cote` : côté où se trouve le mur par rapport à la personne. */
   | { type: 'mur'; x: number; cote: 'gauche' | 'droite' };
 
+/** Matériel tenu, qui suit les mains. */
+export type Objet =
+  /** Un haltère dans chaque main. */
+  | { type: 'halteres' }
+  /** Tendu entre les deux mains, ou de chaque main au pied du même côté (l'élastique passe sous les pieds). */
+  | { type: 'elastique'; tendu: 'entre_les_mains' | 'sous_les_pieds' };
+
 /** 1 image pour une posture tenue, 2 à 4 pour un mouvement. Lue en boucle. */
 export interface Animation {
   vue: 'profil' | 'face';
   /** Obligatoire si `materiel` contient « chaise » ou « mur ». */
   decor?: Decor;
+  /** Obligatoire si `materiel` contient « halteres » ou « elastique ». */
+  objet?: Objet;
   images: readonly { pose: Pose; /** transition vers l'image suivante */ dureeMs: number }[];
 }
 
@@ -167,6 +176,16 @@ export type RemplacerExercice = (
  */
 export type EcourterSeance = (seance: Seance, indexEtape: number, entree: EntreeGenerateur) => ResultatSeance;
 
+/**
+ * Niveau à proposer, ou null s'il n'y a rien à changer. Un cran d'écart au plus. Jamais plus haut si
+ * `avisMedical` vaut « conseille ». L'écran demande l'accord : le profil ne change jamais tout seul.
+ */
+export type ProposerNiveau = (
+  profil: Profil,
+  historique: readonly SeanceRealisee[],
+  dateLocale: DateLocale,
+) => Niveau | null;
+
 // ───────────── Lecteur : machine à états pure (moteur-seance), affichée par lecteur-seance ─────────────
 
 export interface EtatLecteur {
@@ -266,6 +285,9 @@ export interface Depot {
   importer(json: string): Promise<{ ok: true; seances: number } | { ok: false; raison: string }>;
   toutEffacer(): Promise<void>;
 }
+
+/** Demande au navigateur de ne pas effacer les données de lui-même. Ne lève jamais d'erreur. */
+export type DemanderStockagePersistant = () => Promise<'accorde' | 'refuse' | 'indisponible'>;
 
 /** Écran P3, construit par lecteur-seance et ouvert par ecrans. */
 export interface ProprietesLecteurSeance {

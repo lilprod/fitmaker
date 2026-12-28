@@ -20,3 +20,5 @@
 | 2026-12-28 | R6 précisée pour une séance écourtée | Arrêter tôt ne doit pas obliger à finir l'échauffement |
 | 2026-12-28 | Netlify pour l'essai sur téléphone (choix du commanditaire), non indexé | HTTPS indispensable pour garder l'écran allumé et installer l'application ; catalogue pas encore relu par un professionnel |
 | 2026-12-28 | Personnages habillés (visage, vêtements, baskets) et flèches de mouvement, à la place des silhouettes unies | Essai : les silhouettes ne montraient pas clairement l'exercice ; poses conservées, toujours sans fichier image |
+| 2026-12-28 | Contrats complétés pour la phase 3 : `Objet` (haltères, élastique), `ProposerNiveau`, `DemanderStockagePersistant` | Un exercice avec matériel doit montrer ce matériel ; le niveau se propose, il ne change jamais seul |
+| 2026-12-28 | Pompes au mur, puis classiques sur les pieds, à inclure en phase 3 | Question du commanditaire ; seules les pompes sur les genoux existaient |
