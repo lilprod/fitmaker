@@ -118,8 +118,8 @@ export const PRINCIPAL: readonly Exercice[] = [
     ],
     erreursFrequentes: ['Décoller les talons.', 'Laisser les genoux rentrer vers l’intérieur.'],
     respiration: 'Inspire en descendant, souffle en remontant.',
-    plusFacileId: null,
-    plusDifficileId: null,
+    plusFacileId: 'se-lever-de-la-chaise',
+    plusDifficileId: 'squat',
     animation: {
       vue: 'profil',
       images: [image(DEMI_SQUAT_HAUT, 2000), image(DEMI_SQUAT_BAS, 2000)],
@@ -223,7 +223,7 @@ export const PRINCIPAL: readonly Exercice[] = [
     erreursFrequentes: ['Creuser le bas du dos.', 'Hausser les épaules.'],
     respiration: 'Souffle en poussant.',
     plusFacileId: null,
-    plusDifficileId: 'pompes-sur-les-genoux',
+    plusDifficileId: 'pompes-au-mur',
     animation: {
       vue: 'face',
       images: [image(POUSSEE_EPAULES, 1500), image(POUSSEE_CIEL, 1500)],
@@ -247,11 +247,11 @@ export const PRINCIPAL: readonly Exercice[] = [
     ],
     erreursFrequentes: ['Laisser le ventre tomber.', 'Garder les fesses en l’air.'],
     respiration: 'Inspire en descendant, souffle en repoussant.',
-    plusFacileId: 'poussee-vers-le-ciel',
-    plusDifficileId: null,
+    plusFacileId: 'pompes-au-mur',
+    plusDifficileId: 'pompes',
     animation: {
       vue: 'profil',
-      images: [image(appuiGenoux(-37, APPUI_MAIN), 2000), image(appuiGenoux(-12, APPUI_MAIN, -8), 2000)],
+      images: [image(appuiGenoux(-37, APPUI_MAIN), 2000), image(appuiGenoux(-18, APPUI_MAIN, -14), 2000)],
     },
   },
   {

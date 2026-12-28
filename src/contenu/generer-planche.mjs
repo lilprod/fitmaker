@@ -1,5 +1,5 @@
 // Régénère src/contenu/planche.html : node src/contenu/generer-planche.mjs
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -9,12 +9,15 @@ const serveur = await createServer({
   configFile: false,
   logLevel: 'error',
   appType: 'custom',
+  // Noms de classes lisibles, les mêmes que dans la feuille recopiée.
+  css: { modules: { generateScopedName: '[local]' } },
   server: { middlewareMode: true, hmr: false, ws: false },
 });
 try {
   const { CATALOGUE } = await serveur.ssrLoadModule('/src/contenu/index.ts');
   const { construirePlanche } = await serveur.ssrLoadModule('/src/contenu/planche.ts');
-  await writeFile(ici('planche.html'), construirePlanche(CATALOGUE));
+  const dessin = await readFile(ici('../ui/silhouette/Silhouette.module.css'), 'utf8');
+  await writeFile(ici('planche.html'), construirePlanche(CATALOGUE, dessin));
 } finally {
   await serveur.close();
 }

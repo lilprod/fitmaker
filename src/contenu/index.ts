@@ -1,13 +1,19 @@
 /** Catalogue d'exercices de FitMaker. Non relu par un professionnel (SANTE_SECURITE.md, section 6). */
 import type { Exercice } from '../contrats';
+import { DOUX } from './exercices/doux';
 import { ECHAUFFEMENT } from './exercices/echauffement';
+import { POMPES } from './exercices/pompes';
 import { PRINCIPAL } from './exercices/principal';
 import { RETOUR_AU_CALME } from './exercices/retour-au-calme';
 import { SANS_LES_BRAS } from './exercices/sans-les-bras';
+import { SQUATS } from './exercices/squats';
 
 export const CATALOGUE: readonly Exercice[] = [
   ...ECHAUFFEMENT,
   ...PRINCIPAL,
   ...SANS_LES_BRAS,
   ...RETOUR_AU_CALME,
+  ...DOUX,
+  ...POMPES,
+  ...SQUATS,
 ];
