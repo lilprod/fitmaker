@@ -3,12 +3,13 @@ import { debout, deboutDeFace, image } from '../bases';
 
 // ───────────── Ouverture de la poitrine ─────────────
 
-const MAINS_DANS_LE_DOS = debout({ brasG: { angles: [112, 102] }, brasD: { angles: [110, 100] } });
-const POITRINE_OUVERTE = debout({
-  tronc: -94,
-  tete: -90,
-  brasG: { angles: [140, 140] },
-  brasD: { angles: [137, 137] },
+const MAINS_JOINTES = deboutDeFace({
+  brasG: { points: [[36.5, 36], [48.8, 35]] },
+  brasD: { points: [[63.5, 36], [51.2, 35]] },
+});
+const BRAS_GRANDS_OUVERTS = deboutDeFace({
+  brasG: { angles: [158, -160] },
+  brasD: { angles: [22, -20] },
 });
 
 // ───────────── Arrière de la cuisse ─────────────
@@ -49,17 +50,17 @@ export const RETOUR_AU_CALME: readonly Exercice[] = [
     unilateral: false,
     cible: { type: 'duree', secondes: 30 },
     consignes: [
-      'Réunis les mains derrière ton dos.',
-      'Éloigne-les doucement et ouvre la poitrine.',
-      'Relâche un peu si ça tire trop.',
+      'Joins les mains devant la poitrine.',
+      'Ouvre grand les bras, doucement, la poitrine en avant.',
+      'Arrête-toi avant que ça tire trop.',
     ],
     erreursFrequentes: ['Pousser la tête en avant.', 'Creuser le bas du dos.'],
     respiration: 'Respire lentement par le nez.',
     plusFacileId: null,
     plusDifficileId: null,
     animation: {
-      vue: 'profil',
-      images: [image(MAINS_DANS_LE_DOS, 3000), image(POITRINE_OUVERTE, 3000)],
+      vue: 'face',
+      images: [image(MAINS_JOINTES, 3000), image(BRAS_GRANDS_OUVERTS, 3000)],
     },
   },
   {

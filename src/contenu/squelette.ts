@@ -57,6 +57,8 @@ export interface Corps {
   brasD: Membre;
   jambeG: Membre;
   jambeD: Membre;
+  /** Dos courbé : milieu du dos, avec le cou posé à la main pour garder la longueur du tronc. */
+  courbure?: { dos: Point; cou: Point };
 }
 
 const arrondir = ([x, y]: Point): Point => [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
@@ -116,6 +118,7 @@ function assembler(
     genouD,
     piedD,
   };
+  if (corps.courbure) Object.assign(points, { dos: corps.courbure.dos });
   return Object.fromEntries(
     Object.entries(points).map(([nom, point]) => [nom, arrondir(point)]),
   ) as Pose;
@@ -124,8 +127,9 @@ function assembler(
 /** Vue de profil : les deux côtés sont presque superposés. */
 export function profil(corps: Corps): Pose {
   const tronc = corps.tronc ?? -90;
-  const cou = polaire(corps.bassin, tronc, LONGUEURS.tronc);
-  const [x, y] = polaire(cou, tronc + 180, 4);
+  const cou = corps.courbure?.cou ?? polaire(corps.bassin, tronc, LONGUEURS.tronc);
+  const [ax, ay] = corps.courbure?.dos ?? corps.bassin;
+  const [x, y] = polaire(cou, (Math.atan2(ay - cou[1], ax - cou[0]) * 180) / Math.PI, 4);
   const [bx, by] = corps.bassin;
   return assembler(
     corps,

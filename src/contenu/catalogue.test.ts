@@ -101,13 +101,13 @@ describe('séance de niveau 1, sans saut ni matériel', () => {
   const ZONES: readonly ZoneSensible[] = [
     'nuque', 'epaule', 'poignet', 'dos', 'hanche', 'genou', 'cheville',
   ];
-  const disponibles = (zone: ZoneSensible | null) =>
+  const disponibles = (...zones: readonly (ZoneSensible | null)[]) =>
     CATALOGUE.filter(
       (e) =>
         e.niveau === 1 &&
         e.impact === 'sans_saut' &&
         e.materiel.length === 0 &&
-        (zone === null || !e.zonesSollicitees.includes(zone)),
+        !e.zonesSollicitees.some((z) => zones.includes(z)),
     );
   const dePhase = (liste: readonly Exercice[], phase: Phase) =>
     liste.filter((e) => e.phases.includes(phase));
@@ -126,6 +126,18 @@ describe('séance de niveau 1, sans saut ni matériel', () => {
     const mouvements = new Set(dePhase(liste, 'principal').map((e) => e.mouvement));
     const minimum = zone === null || ['genou', 'dos', 'poignet'].includes(zone) ? 5 : 3;
     expect(mouvements.size, [...mouvements].join(', ')).toBeGreaterThanOrEqual(minimum);
+  });
+
+  const PAIRES = ZONES.flatMap((a, i) => ZONES.slice(i + 1).map((b) => [a, b] as const));
+
+  test.each(PAIRES)('reste composable avec deux zones sensibles : %s et %s', (a, b) => {
+    const liste = disponibles(a, b);
+    expect(secondes(dePhase(liste, 'echauffement')) * 2).toBeGreaterThanOrEqual(120);
+    expect(secondes(dePhase(liste, 'retour_au_calme'))).toBeGreaterThanOrEqual(60);
+    // Le moteur demande 3 exercices et, pour alterner (R7), au moins 2 mouvements.
+    const principal = dePhase(liste, 'principal');
+    expect(principal.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(principal.map((e) => e.mouvement)).size).toBeGreaterThanOrEqual(2);
   });
 });
 

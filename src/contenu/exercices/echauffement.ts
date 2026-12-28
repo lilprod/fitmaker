@@ -109,7 +109,7 @@ export const ECHAUFFEMENT: readonly Exercice[] = [
     id: 'inclinaisons-sur-les-cotes',
     nom: 'Inclinaisons sur les côtés',
     mouvement: 'mobilite',
-    phases: ['echauffement'],
+    phases: ['echauffement', 'principal'],
     niveau: 1,
     impact: 'sans_saut',
     materiel: [],

@@ -3,5 +3,11 @@ import type { Exercice } from '../contrats';
 import { ECHAUFFEMENT } from './exercices/echauffement';
 import { PRINCIPAL } from './exercices/principal';
 import { RETOUR_AU_CALME } from './exercices/retour-au-calme';
+import { SANS_LES_BRAS } from './exercices/sans-les-bras';
 
-export const CATALOGUE: readonly Exercice[] = [...ECHAUFFEMENT, ...PRINCIPAL, ...RETOUR_AU_CALME];
+export const CATALOGUE: readonly Exercice[] = [
+  ...ECHAUFFEMENT,
+  ...PRINCIPAL,
+  ...SANS_LES_BRAS,
+  ...RETOUR_AU_CALME,
+];
