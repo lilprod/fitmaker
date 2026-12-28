@@ -29,6 +29,7 @@ export type Point = readonly [x: number, y: number];
 /**
  * Repère 100 × 100, origine en haut à gauche, sol à y = 92.
  * De profil, la personne regarde vers la droite et son côté droit est au premier plan.
+ * De face, les articulations « G » sont à gauche de l'écran. Un exercice unilatéral montre le côté droit.
  * `piedG` et `piedD` désignent la cheville ; l'affichage en déduit le pied.
  */
 export type Pose = Record<Articulation, Point> & {
@@ -159,6 +160,13 @@ export type RemplacerExercice = (
   entree: EntreeGenerateur,
 ) => ResultatSeance;
 
+/**
+ * Écourte la séance quand aucun remplacement sûr n'existe : garde les étapes avant `indexEtape`, puis
+ * met à sa place un retour au calme qui respecte `entree` (gênes déjà ajoutées par `ajouterGene`).
+ * À passer ensuite à l'action `remplacer`. Refus : il ne reste qu'à arrêter.
+ */
+export type EcourterSeance = (seance: Seance, indexEtape: number, entree: EntreeGenerateur) => ResultatSeance;
+
 // ───────────── Lecteur : machine à états pure (moteur-seance), affichée par lecteur-seance ─────────────
 
 export interface EtatLecteur {
@@ -257,6 +265,21 @@ export interface Depot {
   /** Tout ou rien : un fichier invalide ne modifie rien. */
   importer(json: string): Promise<{ ok: true; seances: number } | { ok: false; raison: string }>;
   toutEffacer(): Promise<void>;
+}
+
+/** Écran P3, construit par lecteur-seance et ouvert par ecrans. */
+export interface ProprietesLecteurSeance {
+  seance: Seance;
+  /** État sauvegardé à reprendre, ou null pour commencer. */
+  reprise: EtatLecteur | null;
+  /** Entrée qui a servi à générer la séance : catalogue, profil, historique. */
+  entree: EntreeGenerateur;
+  depot: Depot;
+  preferences: Preferences;
+  /** Son coupé ou remis depuis la séance : à enregistrer par l'appelant. */
+  onPreferences: (preferences: Preferences) => void;
+  /** Appelé une fois, après l'enregistrement dans l'historique. `ressenti` vaut null : l'écran de fin le demande. */
+  onFin: (seance: SeanceRealisee) => void;
 }
 
 // ───────────── Interface visuelle (designer-ui-ux) ─────────────

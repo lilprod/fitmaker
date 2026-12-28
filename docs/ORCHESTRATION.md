@@ -25,7 +25,7 @@ L'orchestrateur est la session principale, de préférence sur opus.
 | 0 Socle | `socle-livraison` (étape 1) ‖ `designer-ui-ux` (étape 1) | `npm run verif`, `build` et `e2e` passent ; deux directions livrées |
 | **Choix humain** | — | Une direction est choisie et notée dans `DECISIONS.md` |
 | 1 Briques | `designer-ui-ux` (2) ‖ `moteur-seance` (1, 2) ‖ `contenu-exercices` (1) ‖ `donnees-suivi` (1) | Critères des étapes atteints ; moteur vérifié sur le vrai catalogue |
-| 2 Tranche complète | `lecteur-seance` (1) ‖ `ecrans` (1) | P1 → P2 → P3 → P4 fonctionne de bout en bout, dans les deux thèmes |
+| 2 Tranche complète | `moteur-seance` (`EcourterSeance`) ‖ `lecteur-seance` (1) ‖ `ecrans` (1), puis `lecteur-seance` (test e2e dans l'application) | P1 → P2 → P3 → P4 fonctionne de bout en bout, dans les deux thèmes |
 | **Essai humain** | — | Voir section 4 ; les défauts sont corrigés |
 | 3 Élargissement | `contenu-exercices` (2) ‖ `moteur-seance` (3) ‖ `donnees-suivi` (2) ‖ `designer-ui-ux` (3) ‖ `lecteur-seance` (2), puis `ecrans` (2) | P1 à P7 complets |
 | 4 Qualité | `qualite`, corrections par les propriétaires, nouvelle passe | Aucun défaut bloquant ou majeur ouvert |
@@ -61,5 +61,5 @@ Mettre en ligne demande l'accord de l'utilisateur sur l'hébergeur.
 | `src/donnees/` | `donnees-suivi` |
 | `src/lecteur/` | `lecteur-seance` |
 | `src/app/`, `src/ecrans/` | `ecrans` (`src/app/` est amorcé par `socle-livraison` en phase 0) |
-| `e2e/`, `docs/qualite/` | `qualite` (`e2e/` est amorcé par `socle-livraison` en phase 0) |
+| `e2e/`, `docs/qualite/` | `qualite`, sauf `e2e/seance.spec.ts` (`lecteur-seance`) et `e2e/accueil.spec.ts` (`ecrans`) en phase 2 |
 | `src/contrats/`, `CLAUDE.md`, `.claude/`, `scripts/`, autres fichiers de `docs/` | orchestrateur |
