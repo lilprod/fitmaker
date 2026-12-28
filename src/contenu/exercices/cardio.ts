@@ -1,46 +1,53 @@
 /** Faire monter le rythme : pas, pantins, enchaînement au sol. */
 import type { Exercice, Pose } from '../../contrats';
 import { debout, deboutDeFace, image } from '../bases';
-import type { Membre } from '../squelette';
+import type { Corps, Membre } from '../squelette';
 import { enPlanche, MAIN_AU_SOL } from './pompes';
 
-// ───────────── Pas sur le côté ─────────────
+// ───────────── Pas sur le côté et pantins ─────────────
 
-/** `centre` : abscisse du bassin ; les pieds sont donnés un par un. */
-const pas = (centre: number, piedG: number, piedD: number): Pose =>
+/**
+ * Une jambe reste droite sous le bassin, l'autre part tendue sur le côté.
+ * `cote` : -1 à gauche, 1 à droite, 0 pieds joints.
+ */
+const ecart = (cote: -1 | 0 | 1, bras: (bassin: number) => Pick<Corps, 'brasG' | 'brasD'>): Pose =>
   deboutDeFace({
-    bassin: [centre, centre === 50 ? 50.4 : 54],
-    brasG: { vers: [centre - 10, 45], pli: [-1, 0] },
-    brasD: { vers: [centre + 10, 45], pli: [1, 0] },
-    jambeG: { vers: [piedG, 90], pli: [-1, 0] },
-    jambeD: { vers: [piedD, 90], pli: [1, 0] },
+    bassin: [50, 50.4],
+    ...bras(50),
+    jambeG: { vers: cote === -1 ? [32, 88] : [46, 90], pli: [-1, 0] },
+    jambeD: { vers: cote === 1 ? [68, 88] : [54, 90], pli: [1, 0] },
   });
-const PIEDS_JOINTS = pas(50, 46, 54);
-const PAS_DROITE = pas(54, 46, 74);
-const PAS_GAUCHE = pas(46, 26, 54);
+const mainsAuxHanches = (x: number): Pick<Corps, 'brasG' | 'brasD'> => ({
+  brasG: { vers: [x - 10, 45], pli: [-1, 0] },
+  brasD: { vers: [x + 10, 45], pli: [1, 0] },
+});
+const brasTendus = (angle: number) => (): Pick<Corps, 'brasG' | 'brasD'> => ({
+  brasG: { angles: [angle, angle] },
+  brasD: { angles: [180 - angle, 180 - angle] },
+});
 
-// ───────────── Pantins ─────────────
+const PIEDS_JOINTS = ecart(0, mainsAuxHanches);
+const PAS_DROITE = ecart(1, mainsAuxHanches);
+const PAS_GAUCHE = ecart(-1, mainsAuxHanches);
 
-const pantin = (centre: number, piedG: number, piedD: number, angleBras: number): Pose =>
-  deboutDeFace({
-    bassin: [centre, piedD - piedG > 20 ? 54 : 50.4],
-    brasG: { angles: [angleBras, angleBras] },
-    brasD: { angles: [180 - angleBras, 180 - angleBras] },
-    jambeG: { vers: [piedG, 90], pli: [-1, 0] },
-    jambeD: { vers: [piedD, 90], pli: [1, 0] },
-  });
-const BRAS_EN_BAS = 100;
-const BRAS_EN_HAUT = -112;
-const PANTIN_FERME = pantin(50, 46, 54, BRAS_EN_BAS);
-const PANTIN_DROITE = pantin(54, 46, 74, BRAS_EN_HAUT);
-const PANTIN_GAUCHE = pantin(46, 26, 54, BRAS_EN_HAUT);
-const PANTIN_OUVERT = pantin(50, 33, 67, BRAS_EN_HAUT);
+const PANTIN_FERME = ecart(0, brasTendus(100));
+const PANTIN_DROITE = ecart(1, brasTendus(-112));
+const PANTIN_GAUCHE = ecart(-1, brasTendus(-112));
+
+/** Sauté : les deux jambes s'écartent, tendues, et les mains se rejoignent presque en haut. */
+const PANTIN_OUVERT = deboutDeFace({
+  bassin: [50, 52.8],
+  brasG: { vers: [47, 3], pli: [-1, 0] },
+  brasD: { vers: [53, 3], pli: [1, 0] },
+  jambeG: { vers: [31, 90], pli: [-1, 0] },
+  jambeD: { vers: [69, 90], pli: [1, 0] },
+});
 const PANTIN_EN_L_AIR = deboutDeFace({
   bassin: [50, 44],
   brasG: { angles: [180, 180] },
   brasD: { angles: [0, 0] },
-  jambeG: { vers: [39, 83], pli: [-1, 0] },
-  jambeD: { vers: [61, 83], pli: [1, 0] },
+  jambeG: { vers: [40, 83], pli: [-1, 0] },
+  jambeD: { vers: [60, 83], pli: [1, 0] },
 });
 
 // ───────────── Talons aux fesses ─────────────
@@ -81,8 +88,8 @@ export const CARDIO: readonly Exercice[] = [
     cible: { type: 'duree', secondes: 45 },
     consignes: [
       'Pose les mains sur les hanches.',
-      'Fais un pas sur le côté, puis rassemble les pieds.',
-      'Repars de l’autre côté, à ton rythme.',
+      'Pose un pied sur le côté, jambe presque tendue.',
+      'Rassemble les pieds, puis repars de l’autre côté.',
     ],
     erreursFrequentes: ['Sauter au lieu de marcher.', 'Traîner les pieds.'],
     respiration: 'Respire normalement, sans bloquer.',

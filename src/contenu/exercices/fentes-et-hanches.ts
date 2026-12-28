@@ -16,22 +16,24 @@ const FENTE_BASSE = mainsAuxHanches([38, 69], DEVANT, ARRIERE);
 
 // ───────────── Fente sur le côté ─────────────
 
-const fenteCote = (bassin: Point): Pose =>
+/** Mains sur les hanches ; un exercice unilatéral montre le pas vers la droite. */
+const fenteCote = (bassin: Point, piedD: number): Pose =>
   deboutDeFace({
     bassin,
-    brasG: { vers: [bassin[0] - 1.5, bassin[1] - 17], pli: [-1, 0.6] },
-    brasD: { vers: [bassin[0] + 1.5, bassin[1] - 17], pli: [1, 0.6] },
-    jambeG: { vers: [26, 90], pli: [-1, -0.2] },
-    jambeD: { vers: [74, 90], pli: [1, -0.2] },
+    brasG: { vers: [bassin[0] - 10, bassin[1] - 5], pli: [-1, 0] },
+    brasD: { vers: [bassin[0] + 10, bassin[1] - 5], pli: [1, 0] },
+    // Le pied gauche ne bouge pas : sa jambe se tend quand le bassin part.
+    jambeG: { vers: [29, 90], pli: [-1, -0.3] },
+    jambeD: { vers: [piedD, 90], pli: [1, -0.3] },
   });
-const COTE_MILIEU = fenteCote([50, 57]);
-const COTE_DROITE = fenteCote([62, 68]);
-const COTE_GAUCHE = fenteCote([38, 68]);
+const COTE_DEBOUT = fenteCote([33, 50.4], 37);
+const COTE_PLIE = fenteCote([69, 72], 82);
 
 // ───────────── Fente, pied sur la chaise ─────────────
 
+/** Le pied arrière reste au même point de l'assise : seul le bassin descend. */
 const bulgare = (bassin: Point, tronc: number): Pose =>
-  mainsAuxHanches(bassin, { vers: [23, 68], pli: [0.3, 1] }, { vers: [62, 90], pli: [1, -0.2] }, tronc);
+  mainsAuxHanches(bassin, { vers: [24, 73], pli: [0.3, 1] }, { vers: [62, 90], pli: [1, -0.2] }, tronc);
 
 // ───────────── Fentes sautées ─────────────
 
@@ -103,12 +105,13 @@ export const FENTES_ET_HANCHES: readonly Exercice[] = [
     impact: 'sans_saut',
     materiel: [],
     zonesSollicitees: ['genou', 'hanche', 'cheville'],
-    unilateral: false,
-    cible: { type: 'repetitions', nombre: 12, secondesParRepetition: 3 },
+    unilateral: true,
+    cible: { type: 'repetitions', nombre: 8, secondesParRepetition: 3 },
     consignes: [
-      'Écarte largement les pieds, mains devant la poitrine.',
-      'Plie un genou et recule les fesses vers ce côté.',
-      'Reviens au milieu, puis passe de l’autre côté.',
+      'Debout, pose les mains sur les hanches.',
+      'Fais un grand pas de côté et plie ce genou.',
+      'Garde l’autre jambe tendue, le pied à plat.',
+      'Pousse sur la jambe pliée pour revenir.',
     ],
     erreursFrequentes: ['Laisser le genou rentrer.', 'Décoller les pieds.'],
     respiration: 'Inspire en descendant, souffle en revenant.',
@@ -116,12 +119,7 @@ export const FENTES_ET_HANCHES: readonly Exercice[] = [
     plusDifficileId: null,
     animation: {
       vue: 'face',
-      images: [
-        image(COTE_MILIEU, 1200),
-        image(COTE_DROITE, 1200),
-        image(COTE_MILIEU, 1200),
-        image(COTE_GAUCHE, 1200),
-      ],
+      images: [image(COTE_DEBOUT, 1800), image(COTE_PLIE, 1800)],
     },
   },
   {
@@ -147,8 +145,8 @@ export const FENTES_ET_HANCHES: readonly Exercice[] = [
     plusDifficileId: null,
     animation: {
       vue: 'profil',
-      decor: { type: 'chaise', x: 18, hauteur: 72, dossier: 'gauche' },
-      images: [image(bulgare([47, 53], -88), 2000), image(bulgare([46, 68], -80), 2000)],
+      decor: { type: 'chaise', x: 18, hauteur: 77, dossier: 'gauche' },
+      images: [image(bulgare([47, 53], -88), 2000), image(bulgare([47, 64.5], -84), 2000)],
     },
   },
   {

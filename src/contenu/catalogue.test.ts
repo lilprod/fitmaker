@@ -112,6 +112,12 @@ describe('couverture', () => {
     expect(new Set(CATALOGUE.flatMap((e) => e.materiel)).size).toBe(5);
   });
 
+  test('la mobilité, objectif du profil, a de quoi varier dès le niveau 1 sans matériel', () => {
+    const mobilite = CATALOGUE.filter((e) => e.mouvement === 'mobilite');
+    expect(mobilite.length).toBeGreaterThanOrEqual(8);
+    expect(mobilite.filter((e) => e.niveau === 1 && e.materiel.length === 0).length).toBeGreaterThanOrEqual(6);
+  });
+
   test('les pompes s’enchaînent : au mur, sur les genoux, sur les pieds', () => {
     const chaine = ['pompes-au-mur', 'pompes-sur-les-genoux', 'pompes'];
     chaine.slice(1).forEach((id, i) => {
