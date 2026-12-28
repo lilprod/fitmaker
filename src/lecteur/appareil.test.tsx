@@ -155,6 +155,9 @@ describe('son', () => {
   test('départ, compte à rebours puis changement d’étape', async () => {
     await ouvrir();
     // Le contexte naît au montage : le premier bip peut le précéder, pas les suivants.
+    // Passe la préparation, s'il y en a une : la suite porte sur le premier exercice.
+    const [depart] = generee().etapes;
+    if (depart!.type === 'repos') await ecouler(depart!.secondes * 1000);
     await appuyer('Pause');
     await appuyer('Reprendre');
     notes.length = 0;

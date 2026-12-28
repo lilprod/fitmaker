@@ -24,6 +24,11 @@ function seanceAttendue() {
 const fiche = (id: string) => CATALOGUE.find((e) => e.id === id)!;
 const exercices = seanceAttendue().etapes.flatMap((e) => (e.type === 'exercice' ? [fiche(e.exerciceId)] : []));
 const premier = exercices[0]!;
+/** Durée de l'étape « Prépare-toi », 0 si la séance commence directement par un exercice. */
+const [depart] = seanceAttendue().etapes;
+const preparation = depart?.type === 'repos' ? depart.secondes : 0;
+/** Rang du premier exercice parmi les étapes. */
+const rangPremier = seanceAttendue().etapes.findIndex((e) => e.type === 'exercice');
 
 const bouton = (page: Page, nom: string | RegExp) =>
   page.getByRole('button', { name: nom, exact: typeof nom === 'string' });
@@ -52,9 +57,14 @@ async function inscrire(page: Page, avant?: () => Promise<void>) {
   await page.clock.pauseAt(new Date(`${DATE}T09:00:00`));
 }
 
-async function commencer(page: Page) {
+/** De « Commencer » au premier exercice ; `pendant` voit l'écran « Prépare-toi ». */
+async function commencer(page: Page, pendant?: () => Promise<void>) {
   await bouton(page, 'Commencer').click();
   await expect(bouton(page, 'Quitter la séance')).toBeVisible();
+  await titre(page, preparation ? 'Prépare-toi' : premier.nom);
+  await pendant?.();
+  // Le temps qui reste à la préparation, s'il y en a une.
+  if (preparation) await page.clock.runFor(preparation * 1000);
   await titre(page, premier.nom);
 }
 
@@ -246,7 +256,7 @@ test('après un rechargement ou un retour par l’accueil, la séance reprend o�
   await titre(page, nom!);
   await finir(page);
   const faite = await bilan(page);
-  expect(faite.resultats[0]!.resultat).toBe('passee');
+  expect(faite.resultats[rangPremier]!.resultat).toBe('passee');
 });
 
 test('sans son, sans voix ni verrou d’écran, la séance se fait jusqu’au bout', async ({ page }) => {
@@ -260,8 +270,7 @@ test('sans son, sans voix ni verrou d’écran, la séance se fait jusqu’au bo
     delete (Navigator.prototype as unknown as Record<string, unknown>).wakeLock;
   });
   await inscrire(page);
-  await commencer(page);
-  await message(page, 'Impossible de garder l’écran allumé');
+  await commencer(page, () => message(page, 'Impossible de garder l’écran allumé'));
   await finir(page);
   await bilan(page);
   expect(erreurs).toEqual([]);
@@ -276,13 +285,26 @@ for (const theme of ['Gymnase', 'Élan']) {
       if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/p3-${nom}-${theme}.png` });
       await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
     };
+    // Comme sur un téléphone récent : sans avertissement, c'est la consigne qu'on voit et qu'on contrôle.
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'wakeLock', {
+        configurable: true,
+        get: () => ({ request: async () => ({ released: false, release: async () => {} }) }),
+      });
+    });
     await inscrire(page, async () => {
       await page.getByRole('link', { name: 'Réglages' }).click();
       await bouton(page, new RegExp(theme)).click();
       await page.getByRole('link', { name: 'Aujourd’hui' }).click();
       await expect(bouton(page, 'Commencer')).toBeVisible();
     });
-    await commencer(page);
+    await commencer(page, async () => {
+      if (!preparation) return;
+      await expect(bouton(page, 'J’ai mal')).toBeHidden();
+      await expect(bouton(page, 'Trop dur')).toBeHidden();
+      await expect(page.getByText('Pose ton téléphone bien en vue.', { exact: true })).toBeVisible();
+      await controler('preparation');
+    });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'Élan' ? 'elan' : 'gymnase');
     await controler('effort');
 

@@ -31,9 +31,16 @@ function progression(etapes: readonly Etape[], index: number): { faits: number; 
   return { faits: secondCote(index) ? avant - 1 : avant, total: debuts.filter(Boolean).length };
 }
 
+/** La séance s'ouvre sur un repos : le temps de s'installer. Les anciennes séances n'en ont pas. */
+export const estPreparation = (etat: EtatLecteur): boolean =>
+  etat.indexEtape === 0 && etat.seance.etapes[0]?.type === 'repos';
+
+const PREPARATION = { titre: 'Prépare-toi', consigne: 'Pose ton téléphone bien en vue.' };
+
 export type Vue = Pick<
   ProprietesCadreSeance,
-  'etat' | 'pendantRepos' | 'exercice' | 'cote' | 'consigne' | 'mesure' | 'serie' | 'progression' | 'ensuite'
+  | 'etat' | 'pendantRepos' | 'exercice' | 'cote' | 'consigne' | 'titreRepos' | 'consigneRepos' | 'mesure' | 'serie'
+  | 'progression' | 'ensuite'
 > & {
   /** Une phrase par étape pour les lecteurs d'écran : aucune seconde qui défile. */
   annonce: string;
@@ -72,8 +79,11 @@ export function vueSeance(etat: EtatLecteur, catalogue: readonly Exercice[]): Vu
 
   const cote = montree.cote ? ` Côté ${montree.cote}.` : '';
   const quantite = cible?.type === 'repetitions' ? `${cible.nombre} fois` : `${secondes} secondes`;
+  const preparation = estPreparation(etat);
   const annonce = enPause
     ? 'Séance en pause.'
+    : preparation
+      ? `${PREPARATION.titre}, ${secondes} secondes. ${PREPARATION.consigne} Ensuite\u00a0: ${exercice.nom}.${cote}`
     : repos
       ? `Repos, ${secondes} secondes. Ensuite\u00a0: ${exercice.nom}.${cote}`
       : `${exercice.nom}, ${quantite}.${cote} ${serie[0]!.toUpperCase()}${serie.slice(1)}. ${exercice.consignes[0] ?? ''}`;
@@ -84,6 +94,7 @@ export function vueSeance(etat: EtatLecteur, catalogue: readonly Exercice[]): Vu
     exercice: { nom: exercice.nom, animation: exercice.animation },
     cote: montree.cote,
     consigne: consigne ?? '',
+    ...(preparation && { titreRepos: PREPARATION.titre, consigneRepos: PREPARATION.consigne }),
     mesure,
     serie: repos ? `Bientôt la ${serie}` : `S${serie.slice(1)}`,
     progression: progression(etapes, index),

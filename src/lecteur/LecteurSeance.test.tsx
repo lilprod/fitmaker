@@ -220,6 +220,72 @@ describe('séance entière', () => {
   });
 });
 
+/* ───── Préparation ───── */
+
+describe('préparation', () => {
+  const PREPAREE = seanceDe(repos(10), duree('marche-sur-place', 30, 'echauffement'), repos(), effort('demi-squat'));
+
+  // Un appareil sans souci : aucun avertissement ne vient prendre la place de la consigne.
+  beforeEach(() =>
+    void Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true, value: { request: async () => ({ released: false, release: async () => {} }) },
+    }),
+  );
+  afterEach(() => void Reflect.deleteProperty(navigator, 'wakeLock'));
+
+  test('« Prépare-toi » : le premier exercice pose par pose, sans « J’ai mal » ni « Trop dur »', async () => {
+    await ouvrir({ seance: PREPAREE });
+    expect(titre()).toBe('Prépare-toi');
+    expect(screen.getByText('Pose ton téléphone bien en vue.')).toBeTruthy();
+    expect(screen.getByRole('figure').textContent).toContain('Marche sur place');
+    absent('J’ai mal');
+    absent('Trop dur');
+    expect(bouton('Quitter la séance')).toBeTruthy();
+    expect(screen.getByText('Exercice 1 sur 2')).toBeTruthy();
+
+    await appuyer('Pause');
+    await secondes(60);
+    expect(nombre()).toBe(10);
+    absent('J’ai mal');
+    await appuyer('Reprendre');
+    await secondes(10);
+    expect(titre()).toBe('Marche sur place');
+    expect(screen.getByText('Exercice 1 sur 2')).toBeTruthy();
+    expect(bouton('J’ai mal')).toBeTruthy();
+    expect(bouton('Trop dur')).toBeTruthy();
+  });
+
+  test('passer mène au premier exercice', async () => {
+    await ouvrir({ seance: PREPAREE });
+    await toucher('Passer');
+    expect(titre()).toBe('Marche sur place');
+  });
+
+  test('reprise : « Prépare-toi » à l’étape 0 seulement, « Repos » ensuite', async () => {
+    const premier = await ouvrir({ seance: PREPAREE });
+    await secondes(4);
+    const aLaPreparation = await enregistre();
+    premier.unmount();
+    const second = await ouvrir({ seance: PREPAREE, reprise: aLaPreparation });
+    await appuyer('Reprendre');
+    expect(titre()).toBe('Prépare-toi');
+    await secondes(40);
+    expect(titre()).toBe('Repos');
+    const plusLoin = await enregistre();
+    second.unmount();
+    await ouvrir({ seance: PREPAREE, reprise: plusLoin });
+    await appuyer('Reprendre');
+    expect(titre()).toBe('Repos');
+    expect(bouton('J’ai mal')).toBeTruthy();
+  });
+
+  test('une ancienne séance, sans préparation, commence par son exercice', async () => {
+    await ouvrir();
+    expect(titre()).toBe('Marche sur place');
+    expect(bouton('J’ai mal')).toBeTruthy();
+  });
+});
+
 /* ───── Trop dur ───── */
 
 describe('« Trop dur »', () => {

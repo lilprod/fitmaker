@@ -11,7 +11,7 @@ import { chercherCalme, entreeAvecGenes, realisee, resteUnDanger, tenter } from 
 import { creerSauvegarde, lireGenes, reunirGenes } from './sauvegarde';
 import { debloquerSon, jouerSon, sonDesSignaux, sonDisponible } from './sons';
 import { useVeille } from './veille';
-import { fiche, vueSeance } from './vue';
+import { estPreparation, fiche, vueSeance } from './vue';
 
 const TIC_MS = 100;
 /** Avec l'écriture à chaque étape, une fermeture brutale perd moins de 5 s. */
@@ -333,6 +333,8 @@ export function LecteurSeance({
   }
   // Avant le départ, `etat` est « pret » : un seul rendu, aussitôt remplacé.
   const vue = vueSeance(etat, entree.catalogue);
+  // Pendant la préparation, rien n'a encore été fait : ni « J'ai mal » ni « Trop dur ».
+  const enPreparation = estPreparation(etat);
   const calme = typeof fenetre === 'object' ? fenetre?.calme ?? null : null;
 
   return (
@@ -345,8 +347,7 @@ export function LecteurSeance({
       onReprendre={() => avancer('reprendre')}
       onValider={() => avancer('valider')}
       onPasser={() => avancer('passer')}
-      onTropDur={tropDur}
-      onGene={gene}
+      {...(!enPreparation && { onTropDur: tropDur, onGene: gene })}
       onQuitter={quitter}
       onSon={basculerSon}
     >

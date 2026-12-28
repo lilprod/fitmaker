@@ -26,6 +26,10 @@ export interface ProprietesCadreSeance {
   cote?: 'gauche' | 'droite' | null;
   /** Pendant l'effort seulement. */
   consigne?: string;
+  /** Repos seulement : remplace le titre « Repos » (« Prépare-toi »). */
+  titreRepos?: string;
+  /** Repos seulement : phrase sous le titre. */
+  consigneRepos?: string;
   mesure: Mesure;
   /** Effort : « Série 2 sur 3 ». Repos : la série à venir. */
   serie: string;
@@ -42,7 +46,8 @@ export interface ProprietesCadreSeance {
   onReprendre: () => void;
   /** Fin des répétitions. Requis si `mesure.type` vaut `repetitions`. */
   onValider?: () => void;
-  onGene: () => void;
+  /** Absent : le bouton disparaît, comme pour « Trop dur ». */
+  onGene?: () => void;
   /** Absent : le bouton disparaît et les autres s'élargissent. */
   onTropDur?: () => void;
   onPasser: () => void;
@@ -73,12 +78,13 @@ export function CadreSeance(p: ProprietesCadreSeance) {
   const repos = p.etat === 'repos' || (enPause && !!p.pendantRepos);
   const temps = p.mesure.type === 'temps';
   const aFaire = !temps && !repos;
-  const titre = enPause ? 'Pause' : repos ? 'Repos' : p.exercice.nom;
+  const titreRepos = p.titreRepos ?? 'Repos';
+  const titre = enPause ? 'Pause' : repos ? titreRepos : p.exercice.nom;
   const nombre = p.mesure.type === 'temps' ? Math.max(0, Math.ceil(p.mesure.secondes)) : p.mesure.nombre;
   const phrase = enPause
-    ? `${repos ? 'Repos' : p.exercice.nom}\u00a0: reprends quand tu veux.`
+    ? `${repos ? titreRepos : p.exercice.nom}\u00a0: reprends quand tu veux.`
     : repos
-      ? null
+      ? p.consigneRepos
       : p.consigne;
 
   return (
@@ -108,7 +114,7 @@ export function CadreSeance(p: ProprietesCadreSeance) {
           ) : (
             phrase && (
               <p className={styles.consigne}>
-                {p.cote && !enPause && <strong>Côté {p.cote}. </strong>}
+                {p.cote && !enPause && !repos && <strong>Côté {p.cote}. </strong>}
                 {phrase}
               </p>
             )
@@ -170,7 +176,7 @@ export function CadreSeance(p: ProprietesCadreSeance) {
             )}
           </div>
           <div>
-            <Action icone="alerte" libelle="J’ai mal" onClick={p.onGene} />
+            {p.onGene && <Action icone="alerte" libelle="J’ai mal" onClick={p.onGene} />}
             {p.onTropDur && <Action icone="plusFacile" libelle="Trop dur" onClick={p.onTropDur} />}
             <Action icone="passer" libelle="Passer" onClick={p.onPasser} />
           </div>
