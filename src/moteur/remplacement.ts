@@ -19,7 +19,7 @@ const SOLUTIONS_COMPAREES = 200;
 
 const cleDe = (e: EtapeExercice) => `${e.phase}/${e.exerciceId}`;
 
-function decouper(etapes: readonly Etape[]): Morceau[] {
+export function decouper(etapes: readonly Etape[]): Morceau[] {
   const morceaux: Morceau[] = [];
   for (const etape of etapes) {
     const dernier = morceaux.at(-1);
@@ -140,6 +140,8 @@ export const remplacerExercice: RemplacerExercice = (seance, indexEtape, motif, 
     return fiche;
   };
 
+  /** Plus d'effort à venir : la séance a pu être écourtée avant la fin de l'échauffement. */
+  const resteCalme = seance.etapes.slice(indexEtape).every((e) => e.phase === 'retour_au_calme');
   const debut = seance.etapes.slice(0, indexEtape);
   const suite = decouper(seance.etapes.slice(indexEtape));
   const presents = new Set(seance.etapes.map((e) => (e.type === 'exercice' ? e.exerciceId : '')));
@@ -213,5 +215,5 @@ export const remplacerExercice: RemplacerExercice = (seance, indexEtape, motif, 
       mouvementsManquants: [...new Set(aFaire.map((p) => p.origine.mouvement))],
     };
   }
-  return { ok: true, seance: garantir(meilleure, nouvelle, indexEtape) };
+  return { ok: true, seance: garantir(meilleure, nouvelle, indexEtape, resteCalme) };
 };

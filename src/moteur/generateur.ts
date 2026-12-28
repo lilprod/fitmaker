@@ -25,8 +25,8 @@ const DOUCES: Record<Profil['minutesParSeance'], { echauffement: number; retour_
   20: { echauffement: 240, retour_au_calme: 120 },
   30: { echauffement: 300, retour_au_calme: 180 },
 };
-const MINIMUM = { echauffement: 120, retour_au_calme: 60 } as const;
-const MOUVEMENTS_DOUX = {
+export const MINIMUM = { echauffement: 120, retour_au_calme: 60 } as const;
+export const MOUVEMENTS_DOUX = {
   echauffement: ['mobilite', 'cardio'],
   retour_au_calme: ['etirement', 'mobilite'],
 } as const;
@@ -42,7 +42,7 @@ const ECART_IDEAL = 0.03;
 const TOLERANCE = 0.1;
 
 /** Échauffement ou retour au calme : on parcourt les exercices, deux tours au plus une fois le minimum atteint. */
-function composerPhaseDouce(
+export function composerPhaseDouce(
   exercices: readonly Exercice[], phase: 'echauffement' | 'retour_au_calme', voulu: number,
 ): Etape[] {
   const etapes: Etape[] = [];
@@ -129,7 +129,7 @@ function composerPrincipal(
 }
 
 /** Mouvements attendus sans aucun exercice permis ; à défaut, tous ceux qui sont attendus. */
-function mouvementsAbsents(attendus: readonly Mouvement[], permis: readonly Exercice[]): Mouvement[] {
+export function mouvementsAbsents(attendus: readonly Mouvement[], permis: readonly Exercice[]): Mouvement[] {
   const absents = attendus.filter((m) => !permis.some((e) => e.mouvement === m));
   return absents.length > 0 ? absents : [...attendus];
 }

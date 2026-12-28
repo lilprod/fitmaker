@@ -56,8 +56,8 @@ export function numeroterSeries(etapes: readonly Etape[], depuis = 0): Etape[] {
  * Dernier rempart : une séance refusée par le vérificateur ne sort jamais du moteur.
  * Une exception ici révèle un défaut du code, pas un manque du catalogue.
  */
-export function garantir(seance: Seance, entree: EntreeGenerateur, depuisEtape = 0): Seance {
-  const violations = verifierSeance(seance, entree, depuisEtape);
+export function garantir(seance: Seance, entree: EntreeGenerateur, depuisEtape = 0, ecourtee = false): Seance {
+  const violations = verifierSeance(seance, entree, depuisEtape, ecourtee);
   if (violations.length > 0) {
     throw new Error(`Séance refusée : ${violations.map((v) => `${v.regle} ${v.message}`).join(' ; ')}`);
   }
