@@ -260,3 +260,23 @@ test('après la première visite, l’application se recharge hors ligne', async
   await titre(page, 'Aujourd’hui');
   await expect(page.getByText('Tu es hors ligne. Ta séance fonctionne quand même.')).toBeVisible();
 });
+
+test('sur grand écran, l’action principale reste visible sans défiler', async ({ page }) => {
+  await inscrire(page);
+  for (const taille of [{ width: 1280, height: 800 }, { width: 1000, height: 620 }]) {
+    await page.setViewportSize(taille);
+    for (const nom of ['Commencer', 'Changer la durée', 'Une autre séance']) {
+      await expect(bouton(page, nom)).toBeInViewport({ ratio: 1 });
+    }
+  }
+});
+
+test('le thème mémorisé est posé avant le chargement de l’application', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('fitmaker.apparence', JSON.stringify({ theme: 'elan', apparence: 'sombre' }));
+  });
+  await page.route('**/assets/*.js', (route) => route.abort());
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'elan');
+  await expect(page.locator('html')).toHaveAttribute('data-apparence', 'sombre');
+});

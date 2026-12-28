@@ -178,7 +178,8 @@ function Contenu({ aujourdhui, profil, historique, enCours, recharger }: Proprie
   const cadre = (terrain: ReactNode, suite: ReactNode) => (
     <Ecran colonnes onglets={<Barre actif="jour" />}>
       {terrain}
-      <div>
+      {/* Défile seul sur grand écran : doit donc être atteignable au clavier. */}
+      <div role="region" aria-label="Détail de la séance" tabIndex={0}>
         {blocAvis}
         {suite}
       </div>
