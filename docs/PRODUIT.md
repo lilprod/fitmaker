@@ -13,7 +13,7 @@ Aider une personne qui manque de temps, de matériel ou d'habitude à **bouger r
 ## 3. Parcours de la V1
 - **P1 Accueil initial** : objectif, niveau, durée, rythme, matériel, zones sensibles, sauts, questionnaire de sécurité. Une question par écran, 8 écrans au plus, retour possible.
 - **P2 Aujourd'hui** : la séance proposée, sa durée, son contenu, un seul bouton principal « Commencer ». Changer la durée ou demander une autre séance reste secondaire.
-- **P3 Séance guidée** : démonstration animée, consigne, compte à rebours ou répétitions, prochain exercice, pause, passer, « trop dur », « j'ai mal ». Voix et sons réglables. Écran maintenu allumé.
+- **P3 Séance guidée** : démonstration animée, consigne, compte à rebours ou répétitions, prochain exercice (montré pose par pose pendant le repos), pause, passer, « trop dur », « j'ai mal ». Voix et sons réglables. Écran maintenu allumé.
 - **P4 Fin** : bilan court, ressenti en un geste, avancement de la semaine.
 - **P5 Exercices** : bibliothèque filtrable et fiche détaillée.
 - **P6 Suivi** : semaine en cours, 12 dernières semaines, semaines réussies.
