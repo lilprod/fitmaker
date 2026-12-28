@@ -1,0 +1,33 @@
+.sol {
+  height: var(--sol);
+  background: var(--voile);
+}
+.epais {
+  height: var(--sol-seance);
+}
+.sol > i,
+.continue > i {
+  display: block;
+  height: 100%;
+  width: calc(var(--part) * 100%);
+  background: var(--texte);
+}
+.segments {
+  display: flex;
+  gap: var(--espace-2xs);
+}
+.segments > i {
+  flex: 1;
+  height: var(--sol);
+  border: var(--filet) solid currentColor;
+}
+.segments > [data-etat='fait'] {
+  background: currentColor;
+}
+.segments > [data-etat='encours'] {
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+.continue {
+  height: var(--sol);
+  border: var(--filet) solid currentColor;
+}

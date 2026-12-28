@@ -1,0 +1,64 @@
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--l-grille)), 1fr));
+  gap: var(--espace-s);
+}
+.theme {
+  display: flex;
+  flex-direction: column;
+  border: var(--trait) solid var(--bord);
+  border-radius: var(--arrondi);
+  overflow: hidden;
+  text-align: left;
+  background: var(--fond);
+  color: var(--texte);
+}
+/* Choisi : bandeau plein et coche, pas seulement un contour d'une autre couleur. */
+.theme[aria-pressed='true'] {
+  border-color: var(--fort);
+  background: var(--fort);
+  color: var(--sur-fort);
+}
+.apercu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.apercu > span {
+  display: block;
+  padding: var(--espace-xs) 0;
+}
+.corps {
+  display: block;
+  height: var(--espace-2xl);
+}
+.nombre {
+  display: block;
+  padding: var(--espace-xs) var(--espace-xs) 0;
+  font: var(--graisse-chiffre) var(--titre-xl) / 0.74 var(--police-titre);
+  letter-spacing: var(--interlettre-chiffre);
+}
+.legende {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--espace-xs);
+  padding: var(--espace-xs) var(--espace-s);
+  min-height: var(--cible-grande);
+}
+.texte {
+  flex: 1;
+  min-width: 0;
+}
+.nom {
+  display: block;
+  font: var(--graisse-titre) var(--titre-s) / 1.05 var(--police-titre);
+}
+.teintes {
+  display: block;
+  font-size: var(--texte-s);
+  line-height: 1.25;
+}
+.marque {
+  width: var(--espace-l);
+  flex: none;
+}

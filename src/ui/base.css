@@ -1,0 +1,65 @@
+/* Remise à zéro et réglages communs. Importé une fois, par src/ui/index.ts. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  background: var(--fond);
+  color: var(--texte);
+  font: var(--graisse-texte) var(--texte-m) / 1.5 var(--police-texte);
+  -webkit-tap-highlight-color: transparent;
+}
+[data-ambiance] {
+  background: var(--fond);
+  color: var(--texte);
+}
+h1,
+h2,
+h3 {
+  font: var(--graisse-titre) var(--titre-m) / 1 var(--police-titre);
+  text-wrap: balance;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+svg {
+  display: block;
+}
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: var(--contour-focus) solid var(--focus);
+  outline-offset: var(--filet);
+}
+[hidden] {
+  display: none !important;
+}
+.hors-ecran {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

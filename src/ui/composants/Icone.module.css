@@ -1,0 +1,5 @@
+.icone {
+  width: var(--icone);
+  height: var(--icone);
+  flex: none;
+}

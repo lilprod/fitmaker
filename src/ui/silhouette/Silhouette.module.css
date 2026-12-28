@@ -1,0 +1,67 @@
+.dessin {
+  width: 100%;
+  height: 100%;
+}
+.pres {
+  fill: var(--corps-pres);
+}
+.loin {
+  fill: var(--corps-loin);
+}
+/* Jour entre les formes : un trait de la couleur du fond, peint sous l'aplat. */
+.joint {
+  stroke: var(--fond);
+  stroke-width: 1.5;
+  paint-order: stroke;
+}
+.decor {
+  fill: var(--voile);
+  stroke: var(--texte);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.sol {
+  stroke: var(--texte);
+  stroke-width: 1.5;
+}
+/* En pause, le corps devient un contour : l'arrêt se voit sans dépendre de la couleur. */
+.contour :is(.pres, .loin) {
+  fill: var(--fond);
+  stroke: var(--texte);
+  stroke-width: 3.4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.contour .raccord {
+  display: none;
+}
+
+.planche {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-xs);
+}
+.planche > div {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.planche > div > svg {
+  position: absolute;
+  inset: 0;
+}
+.planche figcaption {
+  font-weight: var(--graisse-forte);
+  font-size: var(--t-consigne);
+  line-height: 1.1;
+}
+.planche span:last-child {
+  white-space: nowrap;
+}
+.planche b {
+  font: var(--graisse-titre) var(--t-suivant) / 0.95 var(--police-titre);
+  overflow-wrap: break-word;
+}

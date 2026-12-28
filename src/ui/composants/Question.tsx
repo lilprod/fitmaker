@@ -1,0 +1,48 @@
+import type { CSSProperties, ReactNode } from 'react';
+import { PICTO_BOUGER } from '../pictogrammes';
+import { Vignette } from '../silhouette/Silhouette';
+import { BoutonIcone } from './Bouton';
+import { Ecran } from './Ecran';
+import { Sol } from './Sol';
+import styles from './Question.module.css';
+
+export interface ProprietesEcranQuestion {
+  question: string;
+  aide?: ReactNode;
+  /** À partir de 1. */
+  rang: number;
+  total: number;
+  /** Absent sur la première question. */
+  onRetour?: () => void;
+  /** Bouton « Continuer », seulement pour les réponses multiples. */
+  pied?: ReactNode;
+  children: ReactNode;
+}
+
+/** Une question par écran. La silhouette avance sur la ligne de sol, de question en question. */
+export function EcranQuestion({ question, aide, rang, total, onRetour, pied, children }: ProprietesEcranQuestion) {
+  const part = total > 0 ? rang / total : 0;
+  return (
+    <Ecran pied={pied}>
+      <header className={styles.tete} data-ambiance="terrain">
+        <div className={styles.barre}>
+          {onRetour ? <BoutonIcone icone="retour" libelle="Question précédente" onClick={onRetour} /> : <span />}
+          <p>
+            Question {rang} sur {total}
+          </p>
+        </div>
+        <h1>{question}</h1>
+        {aide && <div className={styles.aide}>{aide}</div>}
+        <div className={styles.marcheur} style={{ '--part': part } as CSSProperties}>
+          <div>
+            <Vignette animation={PICTO_BOUGER} />
+          </div>
+        </div>
+        <div className={styles.sol}>
+          <Sol part={part} />
+        </div>
+      </header>
+      <div className={styles.reponses}>{children}</div>
+    </Ecran>
+  );
+}

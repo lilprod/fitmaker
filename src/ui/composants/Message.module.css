@@ -1,0 +1,53 @@
+.message {
+  display: flex;
+  gap: var(--espace-s);
+  padding: var(--espace-m);
+  border: var(--filet) solid var(--separation);
+  border-radius: var(--arrondi);
+  background: var(--fond);
+  color: var(--texte);
+}
+.message > svg {
+  margin-top: var(--espace-2xs);
+}
+/* L'alerte se distingue par son trait épais et son icône, pas seulement par une couleur. */
+.attention {
+  border: var(--trait) solid var(--texte);
+  border-left-width: var(--sol-seance);
+}
+.corps {
+  flex: 1;
+  min-width: 0;
+}
+.titre {
+  font: var(--graisse-titre) var(--titre-s) / 1.1 var(--police-titre);
+}
+.titre + div {
+  margin-top: var(--espace-2xs);
+}
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-xs);
+  margin-top: var(--espace-m);
+}
+.chargement {
+  padding: var(--espace-m) 0;
+}
+.chargement i {
+  display: block;
+  height: var(--cible-grande);
+  margin-top: var(--espace-xs);
+  border-radius: var(--arrondi);
+  background: var(--voile);
+}
+@container ecran (max-width: 16rem) {
+  .message {
+    flex-direction: column;
+    padding: var(--espace-s);
+  }
+  .corps {
+    width: 100%;
+    overflow-wrap: break-word;
+  }
+}

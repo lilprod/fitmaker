@@ -1,0 +1,63 @@
+/* Téléphone : panneau en bas, sous le pouce. Plus large : fenêtre centrée. */
+.dialogue {
+  container: ecran / inline-size;
+  width: 100%;
+  max-width: none;
+  max-height: 100%;
+  margin: auto 0 0;
+  padding: 0 0 var(--sur-bas);
+  border: 0;
+  border-top: var(--sol) solid var(--texte);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dialogue::backdrop {
+  background: var(--rideau);
+}
+.dialogue[open] {
+  animation: monter var(--duree-moyenne) var(--courbe);
+}
+@keyframes monter {
+  from {
+    transform: translateY(10%);
+  }
+}
+.tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: var(--espace-m);
+}
+.tete h2 {
+  font-size: var(--titre-m);
+  padding-block: var(--espace-s);
+  min-width: 0;
+}
+.contenu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-s);
+  padding: 0 var(--espace-m) var(--espace-m);
+}
+@media (min-width: 600px) {
+  .dialogue {
+    width: var(--colonne);
+    max-width: 90%;
+    margin: auto;
+    border-radius: var(--arrondi-panneau);
+  }
+  .contenu {
+    padding: 0 var(--espace-l) var(--espace-l);
+  }
+  .tete {
+    padding-left: var(--espace-l);
+  }
+}
+@container ecran (max-width: 16rem) {
+  .contenu {
+    padding-inline: var(--marge);
+  }
+  .tete {
+    padding-left: var(--marge);
+  }
+}

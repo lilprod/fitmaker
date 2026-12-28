@@ -1,0 +1,54 @@
+.tete {
+  padding: 0 var(--marge);
+}
+.barre {
+  display: grid;
+  grid-template-columns: var(--cible-seance) 1fr var(--cible-seance);
+  align-items: center;
+  min-height: var(--cible-seance);
+  margin-inline: calc(-1 * var(--marge));
+  text-align: center;
+  font-weight: var(--graisse-forte);
+}
+.tete h1 {
+  font-size: var(--t-question);
+  line-height: 0.95;
+  overflow-wrap: break-word;
+}
+.aide {
+  margin-top: var(--espace-xs);
+  line-height: 1.35;
+  max-width: var(--colonne);
+}
+.marcheur {
+  height: var(--h-marcheur);
+  margin-top: var(--espace-s);
+}
+/* Le dessin se tient au bout de la ligne remplie, sans sortir de l'écran. */
+.marcheur > div {
+  height: 100%;
+  width: var(--h-marcheur);
+  margin-left: clamp(
+    0%,
+    var(--part) * (100% + 2 * var(--marge)) - var(--marge) - var(--h-marcheur) / 2,
+    100% - var(--h-marcheur)
+  );
+}
+.sol {
+  margin-inline: calc(-1 * var(--marge));
+}
+.reponses {
+  display: grid;
+  gap: var(--espace-m);
+  padding: var(--espace-m) var(--marge);
+  width: 100%;
+  max-width: calc(var(--colonne) + 2 * var(--marge));
+  margin-inline: auto;
+}
+@container ecran (max-width: 16rem) {
+  .barre {
+    font-size: var(--texte-s);
+    white-space: nowrap;
+    grid-template-columns: auto 1fr auto;
+  }
+}

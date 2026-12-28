@@ -1,0 +1,86 @@
+.bouton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-s);
+  width: 100%;
+  padding: var(--espace-xs) var(--espace-m);
+  border-radius: var(--arrondi);
+  text-align: center;
+  transition: transform var(--duree-breve) var(--courbe);
+}
+.bouton:active:not(:disabled, [aria-disabled]) {
+  transform: scale(0.98);
+}
+.principal,
+.secondaire {
+  font: var(--graisse-titre) var(--titre-m) / 1 var(--police-titre);
+}
+.principal {
+  min-height: var(--cible-seance);
+  background: var(--fort);
+  color: var(--sur-fort);
+}
+.secondaire {
+  min-height: var(--cible-grande);
+  border: var(--trait) solid currentColor;
+  font-size: var(--titre-s);
+}
+.lien {
+  min-height: var(--cible);
+  font-weight: var(--graisse-forte);
+  font-size: var(--texte-s);
+  line-height: 1.2;
+  text-decoration: underline;
+  text-decoration-thickness: var(--filet);
+  text-underline-offset: var(--espace-2xs);
+}
+@media (hover: hover) {
+  .lien:hover {
+    text-decoration-thickness: var(--trait);
+  }
+}
+/* Inactif : hachures et contour, pas seulement une teinte plus pâle. Le texte reste lisible. */
+.bouton:disabled {
+  background: repeating-linear-gradient(-45deg, var(--voile) 0 var(--espace-2xs), transparent 0 var(--espace-xs));
+  color: var(--texte-doux);
+  border: var(--filet) dashed currentColor;
+}
+.lien:disabled {
+  background: none;
+  border: 0;
+  text-decoration-style: dotted;
+}
+.bouton[aria-busy] {
+  cursor: progress;
+}
+.bouton[aria-busy] > span::after {
+  content: '…';
+}
+.carre {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--cible-seance);
+  height: var(--cible-seance);
+  font-size: var(--texte-l);
+  border-radius: var(--arrondi);
+}
+.carre:disabled {
+  color: var(--texte-doux);
+}
+.carre:focus-visible {
+  outline-offset: calc(-1 * var(--espace-xs));
+}
+@container ecran (max-width: 16rem) {
+  .bouton {
+    padding-inline: var(--espace-xs);
+    overflow-wrap: anywhere;
+  }
+  .bouton > svg {
+    display: none;
+  }
+  .principal {
+    font-size: var(--t-action-principale);
+  }
+}

@@ -1,0 +1,7 @@
+.semaine {
+  display: grid;
+  gap: var(--espace-xs);
+}
+.semaine strong {
+  font: var(--graisse-titre) var(--titre-s) / 1 var(--police-titre);
+}

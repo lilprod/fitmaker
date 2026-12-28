@@ -1,0 +1,387 @@
+/*
+ * Jetons de FitMaker. Seul endroit où une couleur, une taille ou une
+ * durée s'écrit en dur. Deux exceptions, faute de var() possible : les seuils des
+ * @container / @media et le dessin de la silhouette (unités de son repère 100 × 100).
+ */
+@font-face {
+  font-family: 'Sofia Sans Extra Condensed';
+  src: url('./polices/sofia-sans-extra-condensed.woff2') format('woff2');
+  font-weight: 1 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Sofia Sans';
+  src: url('./polices/sofia-sans.woff2') format('woff2');
+  font-weight: 1 1000;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* Polices */
+  --police-titre: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif;
+  --police-texte: 'Sofia Sans', system-ui, sans-serif;
+  --graisse-chiffre: 900;
+  --graisse-titre: 800;
+  --graisse-forte: 650;
+  --graisse-texte: 450;
+
+  /* Tailles de texte */
+  --texte-xs: 0.8125rem;
+  --texte-s: 1rem;
+  --texte-m: 1.0625rem;
+  --texte-l: 1.25rem;
+  --titre-s: 1.5rem;
+  --titre-m: 1.9rem;
+  --titre-l: 2.5rem;
+  --titre-xl: 3.25rem;
+  --interlettre-chiffre: -0.025em;
+
+  /* Espaces */
+  --espace-2xs: 0.25rem;
+  --espace-xs: 0.5rem;
+  --espace-s: 0.75rem;
+  --espace-m: 1rem;
+  --espace-l: 1.5rem;
+  --espace-xl: 2rem;
+  --espace-2xl: 3rem;
+  --colonne: 40rem;
+  --l-grille: 8.5rem;
+  --l-vignette: 3.5rem;
+  --h-vignette: 2.75rem;
+  /* Page de démonstration */
+  --l-galerie: 100rem;
+  --l-cadre: 376px;
+  --h-cadre: 796px;
+  --h-boite: 11rem;
+
+  /* Zones tactiles : 48 px partout, 72 px dans la séance. En px : ne rétrécissent jamais. */
+  --cible: 48px;
+  --cible-grande: 60px;
+  --cible-seance: 72px;
+  --cible-principale: 80px;
+
+  /* Traits et formes */
+  --trait: 3px;
+  --filet: 2px;
+  --contour-focus: 4px;
+  --arrondi: 6px;
+  --arrondi-panneau: 8px;
+  --sol: 8px;
+  --sol-seance: 14px;
+  --icone: 1.25em;
+  --icone-grande: 1.375rem;
+
+  /* Durées : brèves, et seulement en réponse à un geste. */
+  --duree-breve: 120ms;
+  --duree-moyenne: 220ms;
+  --courbe: cubic-bezier(0.2, 0.8, 0.3, 1);
+
+  /* Écran, encoches comprises */
+  --hauteur-ecran: 100dvh;
+  --largeur-ecran: 100vw;
+  --sur-haut: env(safe-area-inset-top, 0px);
+  --sur-bas: env(safe-area-inset-bottom, 0px);
+  --sur-gauche: env(safe-area-inset-left, 0px);
+  --sur-droite: env(safe-area-inset-right, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duree-breve: 1ms;
+    --duree-moyenne: 1ms;
+  }
+}
+
+/*
+ * Thèmes. Un thème ne change que ces teintes : ni taille, ni police, ni mise en page.
+ * `jour` et `nuit` : apparence claire et sombre. Les composants n'utilisent jamais ces noms.
+ */
+:root,
+[data-theme='gymnase'] {
+  --blanc: #ffffff;
+  --encre: #14213f;
+  --vif: #ffc21a;
+  --vif-ombre: #f0ae00;
+  --papier: #ffffff;
+  --page-jour: #f3f5f9;
+  --page-nuit: #0d1730;
+  --carte-nuit: #182650;
+  --terrain-nuit: #1a2a58;
+  --voile-jour: #dfe5f0;
+  --voile-nuit: #22315f;
+  --voile-terrain-nuit: #33468a;
+  --texte-nuit: #f1f4fb;
+  --texte-effort-nuit: #ffc21a;
+  --doux-jour: #4b5775;
+  --doux-nuit: #b4bfda;
+  --filet-jour: #c9d0df;
+  --filet-nuit: #3b4b78;
+  --bord-jour: #7482a6;
+  --bord-nuit: #7686b8;
+  --loin-jour: #2746c4;
+  --loin-nuit: #7f9bff;
+  --focus-jour: #2746c4;
+  --repos-fond-jour: #2746c4;
+  --repos-fond-nuit: #2746c4;
+  --repos-voile-jour: #1b339a;
+  --repos-voile-nuit: #1b339a;
+  --repos-corps-jour: #ffffff;
+  --repos-corps-nuit: #ffffff;
+  --repos-loin-jour: #afc0ff;
+  --repos-loin-nuit: #afc0ff;
+  --rideau: rgb(13 23 48 / 0.8);
+}
+[data-theme='elan'] {
+  --blanc: #ffffff;
+  --encre: #0b3d2f;
+  --vif: #ff9db2;
+  --vif-ombre: #e97c95;
+  --papier: #ffffff;
+  --page-jour: #fff1f4;
+  --page-nuit: #08261e;
+  --carte-nuit: #12392d;
+  --terrain-nuit: #154636;
+  --voile-jour: #f7d5dd;
+  --voile-nuit: #1f5342;
+  --voile-terrain-nuit: #2f6b58;
+  --texte-nuit: #ffeaee;
+  --texte-effort-nuit: #ffb9c8;
+  --doux-jour: #3f6155;
+  --doux-nuit: #b5cdc4;
+  --filet-jour: #ecc3cd;
+  --filet-nuit: #37685a;
+  --bord-jour: #6f8d82;
+  --bord-nuit: #6f9e8e;
+  --loin-jour: #22674f;
+  --loin-nuit: #d9768d;
+  --focus-jour: #0b3d2f;
+  --repos-fond-jour: #0b3d2f;
+  --repos-fond-nuit: #8e3249;
+  --repos-voile-jour: #1f5f4b;
+  --repos-voile-nuit: #6d2135;
+  --repos-corps-jour: #ff9db2;
+  --repos-corps-nuit: #ffffff;
+  --repos-loin-jour: #cc6b82;
+  --repos-loin-nuit: #e3a1b1;
+  --rideau: rgb(8 38 30 / 0.8);
+}
+
+/* Apparence choisie. Sans attribut, l'application suit l'appareil. */
+[data-apparence='clair'] {
+  color-scheme: light;
+}
+[data-apparence='sombre'] {
+  color-scheme: dark;
+}
+
+/*
+ * Ambiances : une surface et tout ce qui se pose dessus. Un composant n'utilise que ces rôles,
+ * il fonctionne donc sur chacune d'elles et dans chaque thème.
+ */
+:root,
+[data-ambiance='page'],
+[data-ambiance='carte'] {
+  --fond: light-dark(var(--page-jour), var(--page-nuit));
+  --texte: light-dark(var(--encre), var(--texte-nuit));
+  --texte-doux: light-dark(var(--doux-jour), var(--doux-nuit));
+  --separation: light-dark(var(--filet-jour), var(--filet-nuit));
+  --bord: light-dark(var(--bord-jour), var(--bord-nuit));
+  --voile: light-dark(var(--voile-jour), var(--voile-nuit));
+  --fort: light-dark(var(--encre), var(--vif));
+  --sur-fort: light-dark(var(--blanc), var(--encre));
+  --focus: light-dark(var(--focus-jour), var(--blanc));
+  --corps-pres: light-dark(var(--encre), var(--vif));
+  --corps-loin: light-dark(var(--loin-jour), var(--loin-nuit));
+}
+[data-ambiance='carte'] {
+  --fond: light-dark(var(--papier), var(--carte-nuit));
+}
+[data-ambiance='terrain'],
+[data-ambiance='effort'] {
+  --fond: light-dark(var(--vif), var(--terrain-nuit));
+  --texte: light-dark(var(--encre), var(--texte-nuit));
+  --texte-doux: var(--texte);
+  --separation: var(--texte);
+  --bord: var(--texte);
+  --voile: light-dark(var(--vif-ombre), var(--voile-terrain-nuit));
+  --fort: light-dark(var(--encre), var(--vif));
+  --sur-fort: light-dark(var(--blanc), var(--encre));
+  --focus: light-dark(var(--encre), var(--blanc));
+  --corps-pres: light-dark(var(--encre), var(--vif));
+  --corps-loin: light-dark(var(--loin-jour), var(--loin-nuit));
+}
+[data-ambiance='effort'] {
+  --fond: light-dark(var(--vif), var(--page-nuit));
+  --texte: light-dark(var(--encre), var(--texte-effort-nuit));
+  --voile: light-dark(var(--vif-ombre), var(--voile-nuit));
+}
+[data-ambiance='repos'] {
+  --fond: light-dark(var(--repos-fond-jour), var(--repos-fond-nuit));
+  --texte: var(--blanc);
+  --texte-doux: var(--blanc);
+  --separation: var(--blanc);
+  --bord: var(--blanc);
+  --voile: light-dark(var(--repos-voile-jour), var(--repos-voile-nuit));
+  --fort: light-dark(var(--repos-corps-jour), var(--repos-corps-nuit));
+  --sur-fort: var(--encre);
+  --focus: var(--vif);
+  --corps-pres: light-dark(var(--repos-corps-jour), var(--repos-corps-nuit));
+  --corps-loin: light-dark(var(--repos-loin-jour), var(--repos-loin-nuit));
+}
+[data-ambiance='pause'] {
+  --fond: light-dark(var(--papier), var(--page-nuit));
+  --texte: light-dark(var(--encre), var(--blanc));
+  --texte-doux: var(--texte);
+  --separation: var(--texte);
+  --bord: var(--texte);
+  --voile: light-dark(var(--voile-jour), var(--voile-nuit));
+  --fort: var(--vif);
+  --sur-fort: var(--encre);
+  --focus: light-dark(var(--focus-jour), var(--blanc));
+  --corps-pres: var(--texte);
+  --corps-loin: var(--texte);
+}
+
+/*
+ * Tailles qui dépendent de l'écran. <Ecran> et <CadreSeance> posent [data-adapte] dans leur
+ * conteneur « ecran » ; les composants lisent ces valeurs sans connaître les seuils.
+ * Ordre : téléphone, téléphone court, tablette, large, paysage, paysage bas, grand texte.
+ */
+:root,
+[data-adapte] {
+  --marge: 1rem;
+  --t-titre-ecran: var(--titre-l);
+  --t-question: 2.75rem;
+  --t-valeur: 8.5rem;
+  --t-unite: var(--titre-m);
+  --h-scene: max(9rem, 33cqh);
+  --h-marcheur: 6.5rem;
+
+  --t-compte: min(72cqw, 33cqh);
+  --t-nom: clamp(3.5rem, 19cqw, 6rem);
+  --t-nom-long: clamp(2.75rem, 15cqw, 5.5rem);
+  --t-nom-tres-long: clamp(2.25rem, 11.5cqw, 4.5rem);
+  --t-consigne: var(--texte-l);
+  --t-action: 1.375rem;
+  --t-action-principale: 2.25rem;
+  --t-ensuite: 1.5rem;
+  --t-suivant: 2rem;
+  --t-ensuite-legende: var(--texte-m);
+  --l-ensuite: 6.75rem;
+  --h-ensuite: 4rem;
+  --h-scene-min: 7.5rem;
+  --e-temps: 1rem;
+}
+@container ecran (max-height: 700px) and (max-aspect-ratio: 1/1) {
+  [data-adapte] {
+    --h-scene: max(7.5rem, 28cqh);
+    --h-marcheur: 4.5rem;
+    --t-question: 2.25rem;
+    --t-compte: min(60cqw, 27cqh);
+    --h-ensuite: 3.25rem;
+    --h-scene-min: 6.5rem;
+    --e-temps: 0.75rem;
+  }
+}
+@container ecran (max-height: 600px) and (max-aspect-ratio: 1/1) {
+  [data-adapte] {
+    --t-compte: min(50cqw, 21cqh);
+    --t-nom: 2.75rem;
+    --t-nom-long: 2.25rem;
+    --t-nom-tres-long: 1.75rem;
+    --t-consigne: var(--texte-m);
+    --h-ensuite: 0rem;
+    --h-scene-min: 4rem;
+    --e-temps: 0.5rem;
+  }
+}
+@container ecran (min-width: 600px) {
+  [data-adapte] {
+    --marge: 2rem;
+    --t-titre-ecran: var(--titre-xl);
+    --t-question: 4rem;
+    --t-valeur: 11rem;
+    --t-unite: 2.5rem;
+    --h-marcheur: 9rem;
+    --t-compte: min(60cqw, 38cqh);
+    --t-nom: clamp(4rem, min(14cqw, 12cqh), 9rem);
+    --t-nom-long: clamp(3.5rem, min(11cqw, 10cqh), 7rem);
+    --t-nom-tres-long: clamp(3rem, min(8.5cqw, 8cqh), 5.5rem);
+    --t-consigne: 1.75rem;
+    --t-action: 1.75rem;
+    --t-action-principale: 3rem;
+    --t-ensuite: 2.25rem;
+    --t-suivant: 3.25rem;
+    --t-ensuite-legende: var(--texte-l);
+    --l-ensuite: 12rem;
+    --h-ensuite: 9rem;
+    --cible-seance: 88px;
+    --cible-principale: 104px;
+  }
+}
+@container ecran (min-width: 900px) {
+  [data-adapte] {
+    --h-scene: 100%;
+  }
+}
+@container ecran (min-aspect-ratio: 1/1) {
+  [data-adapte] {
+    --t-question: clamp(2rem, 8cqh, 4rem);
+    --h-marcheur: clamp(3rem, 16cqh, 9rem);
+    --t-compte: min(30cqw, 58cqh);
+    --t-nom: clamp(2.75rem, min(8cqw, 13cqh), 8rem);
+    --t-nom-long: clamp(2.25rem, min(6cqw, 10cqh), 6rem);
+    --t-nom-tres-long: clamp(1.75rem, min(4.5cqw, 8cqh), 4.5rem);
+    --t-consigne: min(1.75rem, 5cqh);
+    --t-action: min(1.75rem, 3.2cqw);
+    --t-action-principale: min(3rem, 4.5cqw);
+    --t-suivant: min(3.25rem, 5.5cqw);
+    --t-ensuite: min(2.25rem, 4cqw);
+    --h-ensuite: min(9rem, 18cqh);
+    --h-scene-min: 0rem;
+    --e-temps: 0rem;
+  }
+}
+@container ecran (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  [data-adapte] {
+    --t-compte: 38cqh;
+    --t-consigne: var(--texte-s);
+    --t-action: 1.375rem;
+    --t-action-principale: 1.375rem;
+    --t-ensuite: var(--titre-s);
+    --t-suivant: var(--titre-s);
+    --t-ensuite-legende: var(--texte-s);
+    --l-ensuite: 7rem;
+    --h-ensuite: 2.5rem;
+    --t-valeur: 4.5rem;
+    --h-scene: 0rem;
+    --cible-seance: 72px;
+    --cible-principale: 72px;
+  }
+}
+/* Grand texte : seuil en rem, il se déclenche donc quand la personne agrandit le texte. */
+@container ecran (max-width: 16rem) {
+  [data-adapte] {
+    --marge: 16px;
+    --t-titre-ecran: min(2.5rem, 20cqw);
+    --t-question: min(2.25rem, 16cqw);
+    --t-valeur: 34cqw;
+    --h-scene: 28cqh;
+    --h-marcheur: 0rem;
+    --t-compte: min(48cqw, 22cqh);
+    --t-nom: 19cqw;
+    --t-nom-long: 16cqw;
+    --t-nom-tres-long: 13cqw;
+    --t-consigne: 1.125rem;
+    --t-action: min(1.375rem, 11cqw);
+    --t-action-principale: min(1.5rem, 11.5cqw);
+    --t-ensuite: min(1.5rem, 11cqw);
+    --t-suivant: min(2rem, 12cqw);
+    --l-ensuite: 40cqw;
+    --h-ensuite: 0rem;
+    --h-scene-min: 25cqh;
+    --e-temps: 12px;
+  }
+}

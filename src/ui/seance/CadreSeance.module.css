@@ -1,0 +1,235 @@
+.ecran {
+  container: ecran / size;
+  position: relative;
+  height: var(--hauteur-ecran);
+  overflow-y: auto;
+  padding: var(--sur-haut) var(--sur-droite) var(--sur-bas) var(--sur-gauche);
+}
+.piste {
+  min-height: 100%;
+  display: grid;
+  padding: 0 var(--marge);
+  grid-template:
+    'haut' auto
+    'texte' auto
+    'scene' minmax(var(--h-scene-min), 1fr)
+    'sol' auto
+    'temps' auto
+    'gestes' auto / minmax(0, 1fr);
+}
+.haut {
+  grid-area: haut;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  margin-inline: calc(-1 * var(--marge));
+  text-align: center;
+}
+.haut p {
+  font-weight: var(--graisse-forte);
+  line-height: 1.2;
+  margin-bottom: var(--espace-2xs);
+}
+.texte {
+  grid-area: texte;
+}
+.nom {
+  font-size: var(--t-nom);
+  line-height: 0.88;
+  overflow-wrap: break-word;
+}
+.long {
+  font-size: var(--t-nom-long);
+}
+.tresLong {
+  font-size: var(--t-nom-tres-long);
+  line-height: 0.94;
+}
+.consigne,
+.message {
+  font-weight: var(--graisse-forte);
+  font-size: var(--t-consigne);
+  line-height: 1.25;
+  margin-top: var(--espace-xs);
+}
+.message {
+  padding: var(--espace-xs) var(--espace-s);
+  border-radius: var(--arrondi);
+  background: var(--texte);
+  color: var(--fond);
+}
+.scene {
+  grid-area: scene;
+  position: relative;
+  min-height: 0;
+  margin-top: var(--espace-xs);
+}
+.scene > * {
+  position: absolute;
+  inset: 0;
+}
+.sol {
+  grid-area: sol;
+  margin-inline: calc(-1 * var(--marge));
+}
+.temps {
+  grid-area: temps;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espace-s);
+  padding-block: var(--e-temps);
+}
+.mesure {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espace-xs);
+}
+.compte {
+  font: var(--graisse-chiffre) var(--t-compte) / 0.72 var(--police-titre);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: var(--interlettre-chiffre);
+}
+.fois {
+  font: var(--graisse-titre) var(--t-ensuite) / 0.8 var(--police-titre);
+}
+.ensuite {
+  width: var(--l-ensuite);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--espace-2xs);
+}
+.ensuite > div {
+  height: var(--h-ensuite);
+}
+.ensuite p {
+  font-weight: var(--graisse-forte);
+  font-size: var(--t-ensuite-legende);
+  line-height: 1.2;
+}
+.ensuite b {
+  display: block;
+  font: var(--graisse-titre) var(--t-ensuite) / 0.95 var(--police-titre);
+  overflow-wrap: break-word;
+}
+/* Toujours visibles, même quand un nom long ou un grand texte fait défiler le reste. */
+.gestes {
+  grid-area: gestes;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: var(--espace-xs);
+  padding-bottom: var(--espace-s);
+  background: var(--fond);
+}
+.gestes > div {
+  display: flex;
+  gap: var(--espace-xs);
+}
+.action {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--cible-seance);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-2xs);
+  padding: var(--espace-2xs);
+  border: var(--trait) solid currentColor;
+  border-radius: var(--arrondi);
+  font: var(--graisse-titre) var(--t-action) / 1 var(--police-titre);
+}
+.action svg {
+  width: var(--icone-grande);
+  height: var(--icone-grande);
+}
+.fort {
+  flex-grow: 2.1;
+  flex-direction: row;
+  gap: var(--espace-s);
+  min-height: var(--cible-principale);
+  background: var(--fort);
+  border-color: var(--fort);
+  color: var(--sur-fort);
+  font-size: var(--t-action-principale);
+}
+.action:active {
+  transform: scale(0.98);
+}
+
+@container ecran (min-aspect-ratio: 1/1) {
+  .piste {
+    column-gap: var(--espace-xl);
+    grid-template:
+      'haut haut' auto
+      'texte temps' auto
+      'scene temps' minmax(var(--h-scene-min), 1fr)
+      'scene gestes' auto
+      'sol gestes' var(--sol-seance) / minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  .sol {
+    margin-right: 0;
+  }
+  .scene {
+    margin-top: 0;
+  }
+  .temps {
+    align-items: center;
+  }
+}
+@container ecran (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .piste {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  .consigne,
+  .message {
+    margin-top: 0;
+  }
+  .gestes {
+    display: flex;
+    padding-bottom: var(--espace-xs);
+  }
+  .gestes > div:first-child {
+    flex: 1 1 0;
+  }
+  .gestes > div:last-child {
+    flex: 2 1 0;
+  }
+  .gestes > div:first-child:has(> :nth-child(2)) {
+    flex-grow: 1.7;
+  }
+  .fort {
+    flex-grow: 1;
+    flex-direction: column;
+    gap: var(--espace-2xs);
+  }
+}
+/* Grand texte : le compte à rebours passe en premier, les gestes sur deux colonnes. */
+@container ecran (max-width: 16rem) {
+  .piste {
+    grid-template:
+      'haut' auto
+      'temps' auto
+      'texte' auto
+      'scene' minmax(var(--h-scene-min), 1fr)
+      'sol' auto
+      'gestes' auto / minmax(0, 1fr);
+  }
+  .gestes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gestes > div {
+    display: contents;
+  }
+  .gestes > div:first-child:has(> :nth-child(2)) > :first-child {
+    grid-column: 1 / -1;
+  }
+  .action {
+    flex-direction: row;
+  }
+  .action svg {
+    display: none;
+  }
+}
