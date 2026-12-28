@@ -9,3 +9,5 @@
 | 2026-12-28 | Régularité comptée par semaine, pas par jour | Le repos fait partie de l'entraînement |
 | 2026-12-28 | Ni poids ni calories | Estimations peu fiables et effet possible sur le rapport au corps |
 | 2026-12-28 | Interface en français uniquement, tutoiement | Public visé ; à revoir selon les retours |
+| 2026-12-28 | Contrat `Animation` complété : décor, milieu du dos facultatif, sens du profil | Un squat sur chaise ou un dos rond n'étaient pas représentables ; ajouts facultatifs, rien à reprendre |
+| 2026-12-28 | Outils de développement ajoutés par le socle acceptés | Tests et qualité seulement, rien dans l'application livrée |

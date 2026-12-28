@@ -24,12 +24,30 @@ export type Articulation =
   | 'epauleG' | 'coudeG' | 'mainG' | 'epauleD' | 'coudeD' | 'mainD'
   | 'hancheG' | 'genouG' | 'piedG' | 'hancheD' | 'genouD' | 'piedD';
 
-/** Repère 100 × 100, origine en haut à gauche, sol à y = 92. */
-export type Pose = Record<Articulation, readonly [x: number, y: number]>;
+export type Point = readonly [x: number, y: number];
+
+/**
+ * Repère 100 × 100, origine en haut à gauche, sol à y = 92.
+ * De profil, la personne regarde vers la droite et son côté droit est au premier plan.
+ * `piedG` et `piedD` désignent la cheville ; l'affichage en déduit le pied.
+ */
+export type Pose = Record<Articulation, Point> & {
+  /** Milieu du dos, seulement s'il s'arrondit ou se creuse. Absent : dos droit. */
+  dos?: Point;
+};
+
+/** Appui visible, immobile pendant l'animation. */
+export type Decor =
+  /** `x` : milieu de l'assise, `hauteur` : y de l'assise ; `dossier` : côté du dossier. */
+  | { type: 'chaise'; x: number; hauteur: number; dossier: 'gauche' | 'droite' }
+  /** `x` : face du mur ; `cote` : côté où se trouve le mur par rapport à la personne. */
+  | { type: 'mur'; x: number; cote: 'gauche' | 'droite' };
 
 /** 1 image pour une posture tenue, 2 à 4 pour un mouvement. Lue en boucle. */
 export interface Animation {
   vue: 'profil' | 'face';
+  /** Obligatoire si `materiel` contient « chaise » ou « mur ». */
+  decor?: Decor;
   images: readonly { pose: Pose; /** transition vers l'image suivante */ dureeMs: number }[];
 }
 
