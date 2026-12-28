@@ -6,6 +6,7 @@ import { ECHAUFFEMENT } from './exercices/echauffement';
 import { ETIREMENTS } from './exercices/etirements';
 import { FENTES_ET_HANCHES } from './exercices/fentes-et-hanches';
 import { GAINAGE } from './exercices/gainage';
+import { MATERIEL } from './exercices/materiel';
 import { POMPES } from './exercices/pompes';
 import { PRINCIPAL } from './exercices/principal';
 import { RETOUR_AU_CALME } from './exercices/retour-au-calme';
@@ -25,5 +26,6 @@ export const CATALOGUE: readonly Exercice[] = [
   ...GAINAGE,
   ...CARDIO,
   ...TIRAGE,
+  ...MATERIEL,
   ...ETIREMENTS,
 ];

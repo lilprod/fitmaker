@@ -17,7 +17,7 @@ export const DOUX: readonly Exercice[] = [
   {
     id: 'plier-les-coudes',
     nom: 'Plier les coudes',
-    mouvement: 'mobilite',
+    mouvement: 'tirer',
     phases: ['echauffement', 'principal'],
     niveau: 1,
     impact: 'sans_saut',
@@ -33,7 +33,7 @@ export const DOUX: readonly Exercice[] = [
     erreursFrequentes: ['Lever les coudes devant toi.', 'Balancer le buste.'],
     respiration: 'Souffle en montant, inspire en descendant.',
     plusFacileId: null,
-    plusDifficileId: null,
+    plusDifficileId: 'flexion-des-bras-avec-halteres',
     animation: {
       vue: 'profil',
       images: [image(COUDES_TENDUS, 2000), image(COUDES_PLIES, 2000)],

@@ -173,7 +173,7 @@ export const PRINCIPAL: readonly Exercice[] = [
     erreursFrequentes: ['Arrondir le dos.', 'Plier les genoux comme pour s’asseoir.'],
     respiration: 'Inspire en te penchant, souffle en remontant.',
     plusFacileId: null,
-    plusDifficileId: null,
+    plusDifficileId: 'souleve-avec-halteres',
     animation: {
       vue: 'profil',
       images: [image(BUSTE_DROIT, 2000), image(BUSTE_PENCHE, 2000)],

@@ -73,11 +73,18 @@ describe('poses', () => {
     }
   });
 
-  test('un exercice qui exige une chaise ou un mur montre son décor', () => {
+  test('une chaise ou un mur exigé est dessiné, et seulement alors', () => {
     for (const e of CATALOGUE) {
-      if (e.materiel.includes('chaise') || e.materiel.includes('mur')) {
-        expect(e.animation.decor, e.id).toBeDefined();
-      }
+      const appuis = e.materiel.filter((m) => m === 'chaise' || m === 'mur');
+      expect(e.animation.decor?.type, e.id).toBe(appuis[0]);
+    }
+  });
+
+  test('des haltères ou un élastique exigés sont dessinés, et seulement alors', () => {
+    for (const e of CATALOGUE) {
+      const tenus = e.materiel.filter((m) => m === 'halteres' || m === 'elastique');
+      expect(tenus.length, e.id).toBeLessThanOrEqual(1);
+      expect(e.animation.objet?.type, e.id).toBe(tenus[0]);
     }
   });
 });
@@ -94,6 +101,54 @@ describe('textes', () => {
       expect(e.erreursFrequentes.length, e.id).toBeGreaterThan(0);
       expect(e.respiration, e.id).not.toBe('');
     }
+  });
+});
+
+describe('couverture', () => {
+  test('48 exercices au moins, les 9 mouvements, les 3 niveaux et les 5 matériels', () => {
+    expect(CATALOGUE.length).toBeGreaterThanOrEqual(48);
+    expect(new Set(CATALOGUE.map((e) => e.mouvement)).size).toBe(9);
+    expect(new Set(CATALOGUE.map((e) => e.niveau)).size).toBe(3);
+    expect(new Set(CATALOGUE.flatMap((e) => e.materiel)).size).toBe(5);
+  });
+
+  test('les pompes s’enchaînent : au mur, sur les genoux, sur les pieds', () => {
+    const chaine = ['pompes-au-mur', 'pompes-sur-les-genoux', 'pompes'];
+    chaine.slice(1).forEach((id, i) => {
+      expect(parId.get(id)?.plusFacileId).toBe(chaine[i]);
+      expect(parId.get(chaine[i]!)?.plusDifficileId).toBe(id);
+    });
+    expect(chaine.map((id) => parId.get(id)?.niveau)).toEqual([1, 1, 2]);
+  });
+});
+
+describe('sécurité', () => {
+  test('un saut charge le genou et la cheville, et n’est jamais de niveau 1', () => {
+    for (const e of CATALOGUE.filter((x) => x.impact === 'saut')) {
+      expect(e.zonesSollicitees, e.id).toEqual(expect.arrayContaining(['genou', 'cheville']));
+      expect(e.niveau, e.id).toBeGreaterThan(1);
+    }
+  });
+
+  test('un appui sur les mains charge le poignet et l’épaule', () => {
+    for (const e of CATALOGUE) {
+      // Main au sol, coude nettement plus haut : le bras porte le corps.
+      const appui = e.animation.images.some(({ pose }) =>
+        (['G', 'D'] as const).some((c) => pose[`main${c}`][1] >= 89 && pose[`coude${c}`][1] < 83),
+      );
+      if (appui) expect(e.zonesSollicitees, e.id).toEqual(expect.arrayContaining(['poignet', 'epaule']));
+    }
+  });
+
+  test('sans aucune zone sollicitée : de quoi remplacer n’importe quel exercice', () => {
+    const libres = CATALOGUE.filter(
+      (e) => e.niveau === 1 && e.impact === 'sans_saut' && e.materiel.length === 0 && e.zonesSollicitees.length === 0,
+    );
+    const de = (phase: Phase) => libres.filter((e) => e.phases.includes(phase));
+    expect(de('echauffement').length).toBeGreaterThanOrEqual(1);
+    expect(new Set(de('principal').map((e) => e.mouvement)).size).toBeGreaterThanOrEqual(2);
+    // Deux : quand l'un est en cours et gêne, l'autre reste pour écourter la séance.
+    expect(de('retour_au_calme').length).toBeGreaterThanOrEqual(2);
   });
 });
 
