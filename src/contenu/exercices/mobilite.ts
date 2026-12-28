@@ -1,7 +1,7 @@
 /** Mobilité : remuer doucement les grandes articulations. */
 import type { Exercice, Point, Pose } from '../../contrats';
 import { debout, deboutDeFace, image } from '../bases';
-import { polaire, profil, type Membre } from '../squelette';
+import { profil, type Membre } from '../squelette';
 import { enPlanche, MAIN_AU_SOL } from './pompes';
 
 // ───────────── À quatre pattes ─────────────
@@ -67,7 +67,7 @@ const PLIE = profil({
   jambeG: PIEDS,
   jambeD: PIEDS,
 });
-const ALLONGE = enPlanche(polaire([21, 90], 180, 4), 20.5, MAIN_AU_SOL, { tete: 8 });
+const ALLONGE = enPlanche([17, 85], 20.5, MAIN_AU_SOL, { tete: 8 });
 
 export const MOBILITE: readonly Exercice[] = [
   {

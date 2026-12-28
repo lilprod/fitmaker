@@ -74,6 +74,25 @@ async function toucher(page: Page, nom: string) {
   await bouton(page, nom).click();
 }
 
+/**
+ * Fait les étapes jusqu'au premier exercice chronométré et le rend : selon le catalogue, la séance
+ * peut commencer par des répétitions, qui n'ont pas de compte à rebours.
+ */
+async function allerAuChrono(page: Page) {
+  const { etapes } = seanceAttendue();
+  for (const etape of etapes.slice(rangPremier)) {
+    if (etape.type === 'repos') {
+      await page.clock.runFor(etape.secondes * 1000);
+      continue;
+    }
+    const exercice = fiche(etape.exerciceId);
+    await titre(page, exercice.nom);
+    if (etape.cible.type === 'duree') return exercice;
+    await toucher(page, 'C’est fait');
+  }
+  throw new Error('séance sans exercice chronométré');
+}
+
 /** Fait le reste de la séance comme une personne ; `relever` voit chaque écran traversé. */
 async function finir(page: Page, relever?: () => Promise<void>) {
   // Dessins fixes : sans cela, l'horloge simulée redessine 60 images par seconde pendant dix minutes.
@@ -146,6 +165,7 @@ test('une séance entière, de « Commencer » au bilan, avec pause', async ({ p
   await inscrire(page);
   await commencer(page);
   const seance = seanceAttendue();
+  await allerAuChrono(page);
 
   await page.clock.runFor(5000);
   await bouton(page, 'Pause').click();
@@ -284,6 +304,7 @@ test('aucun remplacement possible : retour au calme, sans jamais reprendre l’e
 test('suspension de plus de 10 s : la séance se met en pause sans compter l’absence', async ({ page }) => {
   await inscrire(page);
   await commencer(page);
+  await allerAuChrono(page);
   await page.clock.runFor(5000);
   const avant = await compte(page);
 
@@ -408,9 +429,10 @@ test('voix et vibrations : débloquées par « Commencer », muettes au compte �
   await commencer(page);
   // Une parole muette pendant le geste, pour iOS.
   expect((await retours(page)).paroles[0]).toMatchObject({ volume: 0, geste: true, voix: 'locale' });
+  const chrono = await allerAuChrono(page);
   await oublier(page);
   await page.clock.runFor(1000);
-  expect(await dit(page)).toEqual(expect.arrayContaining([`${premier.nom}.`, premier.consignes[0]]));
+  expect(await dit(page)).toEqual(expect.arrayContaining([`${chrono.nom}.`, chrono.consignes[0]]));
   expect((await retours(page)).paroles.every((p) => p.voix === 'locale')).toBe(true);
 
   await bouton(page, 'Pause').click();
@@ -419,8 +441,8 @@ test('voix et vibrations : débloquées par « Commencer », muettes au compte �
   expect(await dit(page)).toEqual([]);
   await bouton(page, 'Reprendre').click();
   await page.clock.runFor(1000);
-  expect((await dit(page))[0]).toBe(`${premier.nom}.`);
-  expect(await dit(page)).not.toContain(premier.consignes[0]);
+  expect((await dit(page))[0]).toBe(`${chrono.nom}.`);
+  expect(await dit(page)).not.toContain(chrono.consignes[0]);
 
   // Jusqu'à 3 s de la fin de l'exercice : la voix est coupée, rien de nouveau n'est dit.
   await oublier(page);
