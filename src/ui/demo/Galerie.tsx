@@ -164,7 +164,7 @@ export function Galerie() {
           />
         </Cas>
         <Cas titre="Icones">
-          <div className={styles.composants}>
+          <div className={styles.icones}>
             {ICONES.map((n) => (
               <span key={n}>
                 <Icone nom={n} /> {n}

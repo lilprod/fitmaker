@@ -4,7 +4,7 @@
   margin: auto;
 }
 .galerie > h1 {
-  font-size: var(--t-valeur);
+  font-size: var(--t-nom);
   letter-spacing: var(--interlettre-chiffre);
   line-height: 0.8;
 }
@@ -42,10 +42,12 @@
   margin-bottom: var(--espace-xs);
 }
 .pile {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: var(--espace-s);
 }
 .ambiance {
+  grid-template-columns: minmax(0, 1fr);
   padding: var(--espace-m);
   display: grid;
   gap: var(--espace-s);
@@ -64,6 +66,14 @@
 }
 .paire {
   display: grid;
-  grid-template-columns: 1fr 1.6fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--l-grille)), 1fr));
   gap: var(--espace-s);
+}
+.icones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--l-ensuite), 1fr));
+  gap: var(--espace-s);
+}
+.icones svg {
+  display: block;
 }
