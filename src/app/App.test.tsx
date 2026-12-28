@@ -78,8 +78,8 @@ describe('parcours', () => {
     const depot = await depotAvecProfil();
     await depot.enregistrerSeanceEnCours({ ...creerLecteur(seanceDuJour()), statut: 'pause', actifMs: 30_000 });
     const personne = ouvrir(depot);
-    expect(await titre('Tu avais commencé')).toBeInTheDocument();
-    await personne.click(screen.getByRole('button', { name: 'Repartir sur une nouvelle séance' }));
+    expect(await titre('On reprend ?')).toBeInTheDocument();
+    await personne.click(screen.getByRole('button', { name: 'Commencer une autre séance' }));
     expect(await titre('Aujourd’hui')).toBeInTheDocument();
     expect(await depot.lireSeanceEnCours()).toBeNull();
     expect(await depot.lireHistorique()).toMatchObject([{ statut: 'abandonnee', actifSecondes: 30 }]);
@@ -92,7 +92,7 @@ describe('parcours', () => {
     await depot.enregistrerSeance({ ...faite(), statut: 'abandonnee', genes });
     await depot.enregistrerSeanceEnCours({ ...creerLecteur(seanceDuJour()), statut: 'pause', actifMs: 30_000 });
     const personne = ouvrir(depot);
-    await personne.click(await screen.findByRole('button', { name: 'Repartir sur une nouvelle séance' }));
+    await personne.click(await screen.findByRole('button', { name: 'Commencer une autre séance' }));
     expect(await titre('Aujourd’hui')).toBeInTheDocument();
     expect(await depot.lireHistorique()).toMatchObject([{ genes, actifSecondes: 30 }]);
   });

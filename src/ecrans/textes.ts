@@ -16,6 +16,17 @@ export const MATERIEL: Record<Materiel, string> = {
   halteres: 'des haltères',
 };
 
+/** Noms courts : filtres, repères. */
+const MATERIEL_COURT: Record<Materiel, string> = {
+  tapis: 'Tapis',
+  chaise: 'Chaise',
+  mur: 'Mur',
+  elastique: 'Élastique',
+  halteres: 'Haltères',
+};
+
+export const nomsMateriel = (materiel: readonly Materiel[]) => materiel.map((m) => MATERIEL_COURT[m]).join(', ');
+
 export const ZONES: Record<ZoneSensible, string> = {
   nuque: 'Nuque',
   epaule: 'Épaule',

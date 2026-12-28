@@ -15,3 +15,25 @@ export function useRetour() {
     [naviguer],
   );
 }
+
+/**
+ * Changer d'onglet n'empile pas : « Aujourd'hui » est la racine, les autres onglets se tiennent un cran
+ * au-dessus. Le bouton retour ramène donc toujours à « Aujourd'hui ».
+ */
+export function useOnglet() {
+  const naviguer = useNavigate();
+  return useCallback(
+    (href: string) => {
+      const cran = href === '/' ? 0 : 1;
+      const rang = rangHistorique();
+      if (rang > cran) {
+        const arriver = () => queueMicrotask(() => void naviguer(href, { replace: true }));
+        window.addEventListener('popstate', arriver, { once: true });
+        window.history.go(cran - rang);
+      } else {
+        void naviguer(href, { replace: href === '/' || rang === 1 });
+      }
+    },
+    [naviguer],
+  );
+}

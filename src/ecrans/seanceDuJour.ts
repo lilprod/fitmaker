@@ -18,25 +18,52 @@ export interface ChoixDuJour {
 
 const CLE = 'fitmaker.jour';
 
-export function lireChoix(date: DateLocale): ChoixDuJour {
-  try {
-    const lu = JSON.parse(localStorage.getItem(CLE) ?? 'null') as ChoixDuJour | null;
-    if (lu?.date === date && Number.isInteger(lu.variante)) {
-      return { date, variante: lu.variante, minutes: DUREES.includes(lu.minutes!) ? lu.minutes : null };
-    }
-  } catch {
-    // Stockage bloqué ou valeur illisible : la proposition de départ.
-  }
-  return { date, variante: 0, minutes: null };
+/** Tout ce que les écrans retiennent hors du dépôt, hormis l'apparence. */
+interface Memoire extends Partial<ChoixDuJour> {
+  /** Dernière séance pour laquelle un changement de niveau a été proposé. */
+  niveauPropose?: string;
+  /** Le stockage persistant a déjà été demandé. */
+  persistanceDemandee?: boolean;
 }
 
-export function garderChoix(choix: ChoixDuJour) {
+function lireMemoire(): Memoire {
   try {
-    localStorage.setItem(CLE, JSON.stringify(choix));
+    return (JSON.parse(localStorage.getItem(CLE) ?? 'null') as Memoire | null) ?? {};
+  } catch {
+    // Stockage bloqué ou valeur illisible : on repart de rien.
+    return {};
+  }
+}
+
+export function retenir(ajout: Memoire) {
+  try {
+    localStorage.setItem(CLE, JSON.stringify({ ...lireMemoire(), ...ajout }));
   } catch {
     // Le dépôt signale de son côté que rien ne peut être enregistré.
   }
 }
+
+export const niveauProposePour = (): string | null => lireMemoire().niveauPropose ?? null;
+export const persistanceDejaDemandee = (): boolean => lireMemoire().persistanceDemandee === true;
+
+/** À appeler quand les données sont effacées ou remplacées. */
+export function oublierJour() {
+  try {
+    localStorage.removeItem(CLE);
+  } catch {
+    // Rien n'a pu y être écrit non plus.
+  }
+}
+
+export function lireChoix(date: DateLocale): ChoixDuJour {
+  const lu = lireMemoire();
+  if (lu.date === date && Number.isInteger(lu.variante)) {
+    return { date, variante: lu.variante!, minutes: DUREES.includes(lu.minutes!) ? lu.minutes! : null };
+  }
+  return { date, variante: 0, minutes: null };
+}
+
+export const garderChoix: (choix: ChoixDuJour) => void = retenir;
 
 /**
  * La graine ne dépend que de la date et de la variante : la séance survit à un rechargement.
@@ -99,6 +126,10 @@ export function repriseSure(
   etat: EtatLecteur | null, profil: Profil, historique: readonly SeanceRealisee[],
 ): EtatLecteur | null {
   if (!etat || (etat.statut !== 'en_cours' && etat.statut !== 'pause')) return null;
+  // Un exercice retiré du catalogue ne peut plus être montré.
+  if (etat.seance.etapes.some((e) => e.type === 'exercice' && !CATALOGUE.some((c) => c.id === e.exerciceId))) {
+    return null;
+  }
   // Le lecteur écrit une gêne dans l'historique en cours de séance, sous le même identifiant, comme
   // « abandonnée » : seule une séance terminée ne se reprend plus.
   if (historique.some((s) => s.id === etat.seance.id && s.statut === 'terminee')) return null;

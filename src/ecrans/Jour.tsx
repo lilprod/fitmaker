@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import type { DateLocale, EtatLecteur, Profil, Seance, SeanceRealisee } from '../contrats';
-import { calculerSuivi, dateLocaleDe } from '../donnees';
+import { calculerSuivi } from '../donnees';
 import { debloquerSon } from '../lecteur';
 import { zonesExcluesParGenes } from '../moteur';
 import {
-  ActionsSecondaires, Bouton, Chargement, Choix, Dialogue, Ecran, Message, PICTO_REPOS, Section, Terrain,
+  ActionsSecondaires, Bouton, Chargement, Choix, Dialogue, Ecran, Message, PICTO_REPOS, RepriseSeance, Section,
+  Terrain,
 } from '../ui';
 import { messageErreur, useApplication } from './application';
 import { Barre } from './Barre';
 import { EcranErreur } from './EcranErreur';
-import { useLecture } from './lecture';
+import { avecSeance, ecarter, estFinie } from './inachevee';
+import { useAujourdhui, useLecture } from './lecture';
+import { usePersistance } from './persistance';
 import { useRetour } from './navigation';
 import { Programme } from './Programme';
 import {
@@ -18,6 +21,8 @@ import {
   type ChoixDuJour, type Minutes,
 } from './seanceDuJour';
 import { enumerer, ficheDe, MATERIEL, MOUVEMENTS, OBJECTIFS, ZONES } from './textes';
+
+const TOUT_LE_MATERIEL: Profil['materiel'] = ['tapis', 'chaise', 'mur', 'elastique', 'halteres'];
 
 const ecouter = (avertir: () => void) => {
   window.addEventListener('online', avertir);
@@ -28,24 +33,30 @@ const ecouter = (avertir: () => void) => {
   };
 };
 
-/** La date change si l'application reste ouverte après minuit. */
-function useAujourdhui(): DateLocale {
-  const [date, setDate] = useState(() => dateLocaleDe(new Date()));
-  useEffect(() => {
-    const revoir = () => setDate(dateLocaleDe(new Date()));
-    document.addEventListener('visibilitychange', revoir);
-    return () => document.removeEventListener('visibilitychange', revoir);
-  }, []);
-  return date;
-}
-
 export function Jour() {
   const { depot } = useApplication();
   const lire = useCallback(async () => {
     const [profil, historique, enCours] = await Promise.all([
       depot.lireProfil(), depot.lireHistorique(), depot.lireSeanceEnCours(),
     ]);
-    return { profil, historique, enCours };
+    const lu = { profil, historique, enCours, echec: null as string | null, ecartee: false };
+    // Une séance finie jamais rangée, ou qui ne respecte plus les règles, n'a plus rien à faire ici.
+    const caduque = enCours !== null && profil !== null && !repriseSure(enCours, profil, historique);
+    if (!enCours || !(estFinie(enCours) || caduque)) return lu;
+    try {
+      if (estFinie(enCours)) await depot.enregistrerSeanceEnCours(null);
+      else await ecarter(depot, enCours);
+    } catch (e) {
+      // Elle reste à ranger : on le dit, et ses gênes comptent déjà.
+      return { ...lu, historique: avecSeance(historique, enCours), echec: messageErreur(e) };
+    }
+    return {
+      profil,
+      historique: await depot.lireHistorique(),
+      enCours: null,
+      echec: null,
+      ecartee: !estFinie(enCours) && enCours.actifMs > 0,
+    };
   }, [depot]);
   const { lecture, recharger } = useLecture(lire);
   const aujourdhui = useAujourdhui();
@@ -60,7 +71,7 @@ export function Jour() {
       </Ecran>
     );
   }
-  const { profil, historique, enCours } = lecture.donnees;
+  const { profil, historique, enCours, echec, ecartee } = lecture.donnees;
   if (!profil) return <Navigate to="/bienvenue/1" replace />;
   return (
     <Contenu
@@ -69,6 +80,8 @@ export function Jour() {
       profil={profil}
       historique={historique}
       enCours={enCours}
+      echec={echec}
+      ecartee={ecartee}
       recharger={recharger}
     />
   );
@@ -79,10 +92,14 @@ interface ProprietesContenu {
   profil: Profil;
   historique: readonly SeanceRealisee[];
   enCours: EtatLecteur | null;
+  /** Une séance n'a pas pu être rangée dans l'historique. */
+  echec: string | null;
+  /** Une séance interrompue vient d'être mise de côté, sans qu'on la propose. */
+  ecartee: boolean;
   recharger: () => void;
 }
 
-function Contenu({ aujourdhui, profil, historique, enCours, recharger }: ProprietesContenu) {
+function Contenu({ aujourdhui, profil, historique, enCours, echec, ecartee, recharger }: ProprietesContenu) {
   const { depot, erreurPreferences } = useApplication();
   const naviguer = useNavigate();
   const retour = useRetour();
@@ -97,6 +114,7 @@ function Contenu({ aujourdhui, profil, historique, enCours, recharger }: Proprie
   const semaine = calculerSuivi(historique, profil, aujourdhui).semaine;
   const resumeSemaine = `${semaine.seances} ${semaine.seances > 1 ? 'séances' : 'séance'} sur ${semaine.objectif} cette semaine`;
   const faite = historique.some((s) => s.dateLocale === aujourdhui && s.statut === 'terminee');
+  usePersistance(historique);
   const zonesAProposer = zonesExcluesParGenes(historique, aujourdhui).filter((z) => !profil.zonesSensibles.includes(z));
 
   const changer = (nouveau: ChoixDuJour) => {
@@ -126,28 +144,32 @@ function Contenu({ aujourdhui, profil, historique, enCours, recharger }: Proprie
     }
   };
 
-  /** La séance abandonnée reste dans l'historique : ses minutes actives ont bien été faites. */
-  const repartir = (etat: EtatLecteur) =>
-    enregistrer(async () => {
-      if (etat.actifMs > 0) {
-        await depot.enregistrerSeance({
-          id: etat.seance.id,
-          seance: etat.seance,
-          dateLocale: etat.seance.dateLocale,
-          statut: 'abandonnee',
-          actifSecondes: Math.round(etat.actifMs / 1000),
-          resultats: etat.resultats,
-          ressenti: null,
-          // Les gênes déjà notées pour cette séance restent : elles protègent les suivantes.
-          genes: historique.find((s) => s.id === etat.seance.id)?.genes ?? [],
-        });
-      }
-      await depot.enregistrerSeanceEnCours(null);
-    });
+  /** La séance quittée reste dans l'historique : ses minutes et ses gênes ont bien eu lieu. */
+  const repartir = (etat: EtatLecteur) => enregistrer(() => ecarter(depot, etat));
 
   const avis: ReactNode[] = [];
   const message = erreur ?? erreurPreferences;
   if (message) avis.push(<Message key="erreur" ton="attention" annoncer>{message}</Message>);
+  if (echec) {
+    avis.push(
+      <Message
+        key="rangement"
+        ton="attention"
+        titre="Ta dernière séance n’est pas encore rangée"
+        annoncer
+        actions={<Bouton variante="secondaire" onClick={recharger}>Réessayer</Bouton>}
+      >
+        {echec}
+      </Message>,
+    );
+  }
+  if (ecartee) {
+    avis.push(
+      <Message key="ecartee">
+        Ta séance interrompue ne correspond plus à tes réglages. Ce que tu as fait reste dans ton suivi.
+      </Message>,
+    );
+  }
   if (horsLigne) {
     avis.push(<Message key="reseau" ton="horsLigne">Tu es hors ligne. Ta séance fonctionne quand même.</Message>);
   }
@@ -188,24 +210,21 @@ function Contenu({ aujourdhui, profil, historique, enCours, recharger }: Proprie
 
   if (reprise) {
     const prochaine = reprise.seance.etapes.slice(reprise.indexEtape).find((e) => e.type === 'exercice');
-    const fiche = prochaine ? ficheDe(prochaine.exerciceId) : null;
-    const minutes = Math.max(1, Math.round(secondesRestantes(reprise) / 60));
+    const exercices = reprise.seance.etapes.filter((e) => e.type === 'exercice');
+    const faits = reprise.resultats.filter(
+      (r) => r.resultat === 'faite' && reprise.seance.etapes[r.indexEtape]?.type === 'exercice',
+    ).length;
+    // Il reste toujours un exercice : une séance finie n'arrive pas ici.
+    const fiche = ficheDe((prochaine ?? exercices.at(-1)!).exerciceId);
     return cadre(
-      <Terrain
-        titre="Tu avais commencé"
-        sousTitre="Ta séance t’attend là où tu l’as laissée."
-        {...(fiche && { animation: fiche.animation, libelleAnimation: `Démonstration : ${fiche.nom}` })}
-        valeur={minutes}
-        unite={minutes > 1 ? 'minutes restantes' : 'minute restante'}
-        details={fiche ? [`Prochain exercice\u00a0: ${fiche.nom.toLocaleLowerCase('fr')}`] : []}
-      >
-        <Bouton icone="lecture" onClick={() => commencer(reprise.seance, profil)}>
-          Reprendre la séance
-        </Bouton>
-        <Bouton variante="lien" onClick={() => void repartir(reprise)}>
-          Repartir sur une nouvelle séance
-        </Bouton>
-      </Terrain>,
+      <RepriseSeance
+        exercice={fiche}
+        minutesRestantes={Math.max(1, Math.round(secondesRestantes(reprise) / 60))}
+        progression={{ faits, total: exercices.length }}
+        {...(reprise.seance.dateLocale === aujourdhui && { quand: 'aujourd’hui' })}
+        onReprendre={() => commencer(reprise.seance, profil)}
+        onNouvelle={() => void repartir(reprise)}
+      />,
       <Programme seance={reprise.seance} />,
     );
   }
@@ -251,6 +270,9 @@ function Contenu({ aujourdhui, profil, historique, enCours, recharger }: Proprie
       mouvementsManquants.length <= 3
         ? `il manque des exercices pour ${enumerer(mouvementsManquants.map((m) => MOUVEMENTS[m]))}`
         : 'il ne reste pas assez d’exercices pour composer une séance complète';
+    // Proposé seulement si cela change vraiment quelque chose. Les zones à ménager ne sont jamais en jeu.
+    const avecTout = proposer({ ...profil, materiel: TOUT_LE_MATERIEL }, historique, choix).resultat.ok;
+    const menagees = entree.profil.zonesSensibles.length > 0 || zonesExcluesParGenes(historique, aujourdhui).length > 0;
     return (
       <>
         {cadre(
@@ -260,14 +282,25 @@ function Contenu({ aujourdhui, profil, historique, enCours, recharger }: Proprie
               ton="attention"
               titre="Pas assez d’exercices pour cette séance"
               actions={
-                possibles.length > 0 && <Bouton onClick={ouvrirDurees}>Choisir une autre durée</Bouton>
+                (possibles.length > 0 || avecTout) && (
+                  <>
+                    {possibles.length > 0 && <Bouton onClick={ouvrirDurees}>Choisir une autre durée</Bouton>}
+                    {avecTout && (
+                      <Bouton variante="secondaire" onClick={() => void naviguer('/reglages?regler=materiel')}>
+                        Revoir mon matériel
+                      </Bouton>
+                    )}
+                  </>
+                )
               }
             >
               Avec tes réglages actuels, {manques}.
-              {entree.profil.zonesSensibles.length > 0 && ' Tes zones à ménager restent respectées.'}{' '}
+              {menagees && ' Tes zones à ménager restent respectées.'}{' '}
               {possibles.length > 0
                 ? 'Une autre durée permet de composer une séance.'
-                : 'Aucune durée ne convient pour le moment.'}{' '}
+                : avecTout
+                  ? 'Du matériel en plus permettrait d’en composer une.'
+                  : 'Aucune durée ne convient pour le moment.'}{' '}
               Tu peux aussi en parler à un professionnel de santé, qui saura te dire quels mouvements te conviennent.
             </Message>
           </Section>,

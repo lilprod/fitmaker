@@ -3,6 +3,8 @@ import { Navigate, Route, Routes } from 'react-router';
 import type { Depot, Preferences } from '../contrats';
 import { ContexteApplication, messageErreur } from '../ecrans/application';
 import { Bienvenue } from '../ecrans/Bienvenue';
+import { Exercices } from '../ecrans/Exercices';
+import { Fiche } from '../ecrans/Fiche';
 import { Fin } from '../ecrans/Fin';
 import { Jour } from '../ecrans/Jour';
 import { Reglages } from '../ecrans/Reglages';
@@ -38,6 +40,8 @@ export function App({ depot, preferencesInitiales }: { depot: Depot; preferences
           <Route path="/bienvenue/:etape" element={<Bienvenue />} />
           <Route path="/seance" element={<Seance />} />
           <Route path="/fin/:id" element={<Fin />} />
+          <Route path="/exercices" element={<Exercices />} />
+          <Route path="/exercices/:id" element={<Fiche />} />
           <Route path="/reglages" element={<Reglages />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
