@@ -273,7 +273,7 @@ export const PRINCIPAL: readonly Exercice[] = [
     erreursFrequentes: ['Hausser les épaules.', 'Pencher le buste en arrière.'],
     respiration: 'Souffle en tirant.',
     plusFacileId: null,
-    plusDifficileId: null,
+    plusDifficileId: 'tirage-sur-le-ventre',
     animation: {
       vue: 'profil',
       images: [image(TIRAGE_DEVANT, 1500), image(TIRAGE_ARRIERE, 1500)],
