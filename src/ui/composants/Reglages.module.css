@@ -1,0 +1,79 @@
+.liste {
+  border-top: var(--filet) solid var(--separation);
+}
+.ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-s);
+  width: 100%;
+  min-height: var(--cible-seance);
+  padding: var(--espace-xs) 0;
+  border-bottom: var(--filet) solid var(--separation);
+  text-align: left;
+}
+.ligne:active {
+  background: var(--voile);
+}
+.texte {
+  flex: 1;
+  min-width: 0;
+}
+.titre {
+  display: block;
+  font: var(--graisse-titre) var(--titre-s) / 1.1 var(--police-titre);
+}
+.valeur {
+  display: block;
+  margin-top: var(--espace-2xs);
+  color: var(--texte-doux);
+  font-size: var(--texte-s);
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+.etat {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--espace-xs);
+  font-weight: var(--graisse-forte);
+}
+/* Un bloc posé à gauche ou à droite de sa ligne. */
+.etat i {
+  display: block;
+  width: var(--l-interrupteur);
+  height: var(--h-interrupteur);
+  padding: var(--trait);
+  border: var(--trait) solid var(--bord);
+  border-radius: var(--arrondi);
+}
+.etat i::before {
+  content: '';
+  display: block;
+  width: 50%;
+  height: 100%;
+  border-radius: var(--filet);
+  background: var(--bord);
+  transition: transform var(--duree-breve) var(--courbe);
+}
+.ligne[aria-checked='true'] .etat i {
+  border-color: var(--fort);
+  background: var(--fort);
+}
+.ligne[aria-checked='true'] .etat i::before {
+  background: var(--sur-fort);
+  transform: translateX(100%);
+}
+.ligne:disabled .titre {
+  color: var(--texte-doux);
+}
+.ligne:disabled .etat {
+  color: var(--texte-doux);
+}
+.ligne:disabled .etat i {
+  border-style: dashed;
+  border-color: currentColor;
+  background: none;
+}
+.ligne:disabled .etat i::before {
+  background: none;
+}

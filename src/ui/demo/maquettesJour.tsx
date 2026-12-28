@@ -1,17 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import {
-  ActionsSecondaires, Bouton, Chargement, Choix, Dialogue, Ecran, LigneExercice, ListeExercices, Message, Onglets,
-  PICTO_BOUGER, PICTO_FIN, PICTO_REPOS, Section, Semaine, Terrain, type Onglet,
+  ActionsSecondaires, Bouton, Chargement, Choix, Dialogue, Ecran, LigneExercice, ListeExercices, Message,
+  PICTO_BOUGER, PICTO_FIN, PICTO_REPOS, PropositionNiveau, RepriseSeance, Section, Semaine, Terrain,
 } from '../index';
+import { Barre } from './Barre';
 import { dose, exercice } from './donnees';
 
-const ONGLETS: readonly Onglet[] = [
-  { id: 'jour', libelle: 'Aujourd’hui', icone: 'aujourdhui', href: '#jour' },
-  { id: 'exercices', libelle: 'Exercices', icone: 'exercices', href: '#exercices' },
-  { id: 'suivi', libelle: 'Suivi', icone: 'suivi', href: '#suivi' },
-  { id: 'reglages', libelle: 'Réglages', icone: 'reglages', href: '#reglages' },
-];
-const onglets = <Onglets onglets={ONGLETS} actif="jour" />;
+const onglets = <Barre actif="jour" />;
 
 function Ligne({ id, series }: { id: string; series?: number }) {
   const e = exercice(id);
@@ -97,19 +92,30 @@ export const JourChargement = () => (
 
 export const JourReprise = () => (
   <Ecran colonnes onglets={onglets}>
-    <Terrain
-      titre="Tu avais commencé"
-      sousTitre="Ta séance t’attend là où tu l’as laissée."
-      animation={exercice('pont-fessier').animation}
-      valeur="8"
-      unite="minutes restantes"
-      details={['Prochain exercice : pont fessier']}
-    >
-      <Bouton icone="lecture">Reprendre la séance</Bouton>
-      <Bouton variante="lien">Repartir sur une nouvelle séance</Bouton>
-    </Terrain>
+    <RepriseSeance
+      exercice={exercice('pont-fessier')}
+      minutesRestantes={8}
+      progression={{ faits: 5, total: 12 }}
+      quand="ce matin"
+      onReprendre={() => undefined}
+      onNouvelle={() => undefined}
+    />
     {programme}
   </Ecran>
+);
+
+/** La proposition passe sous l'action principale : elle attend, elle n'interrompt pas. */
+export const JourNiveau = ({ descendre = false }: { descendre?: boolean }) => (
+  <Jour
+    avis={
+      <PropositionNiveau
+        actuel={descendre ? 2 : 1}
+        propose={descendre ? 1 : 2}
+        onAccepter={() => undefined}
+        onRefuser={() => undefined}
+      />
+    }
+  />
 );
 
 export const JourImpossible = () => (

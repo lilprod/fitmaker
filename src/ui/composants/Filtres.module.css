@@ -1,0 +1,68 @@
+.barre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-xs);
+}
+.barre > button {
+  width: auto;
+  min-height: var(--cible);
+  flex: none;
+}
+.actifs {
+  display: contents;
+}
+.actif {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-xs);
+  min-height: var(--cible);
+  padding: 0 var(--espace-m);
+  border-radius: var(--arrondi);
+  background: var(--fort);
+  color: var(--sur-fort);
+  font-weight: var(--graisse-forte);
+  font-size: var(--texte-s);
+  line-height: 1.1;
+}
+.actif svg {
+  width: var(--texte-s);
+  height: var(--texte-s);
+}
+.compte {
+  margin-top: var(--espace-s);
+  font-weight: var(--graisse-forte);
+  color: var(--texte-doux);
+}
+.retirer {
+  display: flex;
+}
+.retirer > button {
+  width: auto;
+  padding-inline: 0;
+}
+.panneau {
+  display: none;
+}
+.groupe h3 {
+  margin-bottom: var(--espace-xs);
+  font-size: var(--titre-s);
+}
+.groupe + .groupe {
+  margin-top: var(--espace-l);
+}
+.valider {
+  position: sticky;
+  bottom: 0;
+  margin: 0 calc(-1 * var(--filet));
+  padding: var(--espace-xs) var(--filet) var(--espace-2xs);
+  background: var(--fond);
+}
+@container ecran (min-width: 900px) {
+  .barre {
+    display: none;
+  }
+  .panneau {
+    display: block;
+    margin-top: var(--espace-m);
+  }
+}

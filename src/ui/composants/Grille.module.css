@@ -1,0 +1,59 @@
+.groupe {
+  padding-top: var(--espace-l);
+}
+.groupe:first-child {
+  padding-top: 0;
+}
+.groupe h2 {
+  margin-bottom: var(--espace-xs);
+}
+.groupe ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--l-tuile)), 1fr));
+  row-gap: var(--espace-m);
+}
+.tuile {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+}
+.scene {
+  display: block;
+  width: 100%;
+  height: var(--h-tuile);
+  padding: var(--espace-xs) var(--espace-s) 0;
+  /* Les sols de deux tuiles voisines se touchent : la rangée tient sur une seule ligne. */
+  border-bottom: var(--sol) solid var(--texte);
+}
+.nom {
+  padding: var(--espace-xs) var(--espace-s) 0 0;
+  font: var(--graisse-titre) var(--titre-s) / 1.05 var(--police-titre);
+  overflow-wrap: break-word;
+}
+.detail {
+  padding-right: var(--espace-s);
+  color: var(--texte-doux);
+  font-size: var(--texte-s);
+  line-height: 1.3;
+}
+.tuile:active .scene {
+  background: var(--voile);
+}
+@media (hover: hover) {
+  .tuile:hover .nom {
+    text-decoration: underline;
+    text-decoration-thickness: var(--trait);
+    text-underline-offset: var(--espace-2xs);
+  }
+}
+@container ecran (max-width: 16rem) {
+  .groupe ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nom,
+  .detail {
+    padding-right: 0;
+  }
+}

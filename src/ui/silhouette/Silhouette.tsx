@@ -107,6 +107,8 @@ function Planche({ animation, miroir, contour, libelle }: ProprietesPlanche) {
 interface Proprietes extends ProprietesSilhouette {
   /** Joue le mouvement une seule fois, puis s'arrête sur la pose la plus parlante. */
   unSeulTour?: boolean;
+  /** Arrête le mouvement où il en est, en gardant les couleurs (`enPause` passe au trait). */
+  fige?: boolean;
 }
 
 /**
@@ -121,7 +123,7 @@ export function Silhouette(props: Proprietes) {
   );
 }
 
-function Animee({ animation, miroir, enPause, libelle, unSeulTour }: Proprietes) {
+function Animee({ animation, miroir, enPause, libelle, unSeulTour, fige }: Proprietes) {
   const groupe = useRef<SVGGElement>(null);
   const temps = useRef(0);
 
@@ -132,7 +134,7 @@ function Animee({ animation, miroir, enPause, libelle, unSeulTour }: Proprietes)
 
   useEffect(() => {
     const g = groupe.current;
-    if (!g || enPause || animation.images.length < 2) return;
+    if (!g || enPause || fige || animation.images.length < 2) return;
     const versParlante = animation.images.slice(0, imageParlante(animation)).reduce((s, i) => s + i.dureeMs, 0);
     const fin = unSeulTour ? dureeTotale(animation) + versParlante : Infinity;
     let avant: number | null = null;
@@ -146,7 +148,7 @@ function Animee({ animation, miroir, enPause, libelle, unSeulTour }: Proprietes)
     };
     demande = requestAnimationFrame(image);
     return () => cancelAnimationFrame(demande);
-  }, [animation, enPause, unSeulTour]);
+  }, [animation, enPause, fige, unSeulTour]);
 
   return <Fixe animation={animation} pose={animation.images[0]!.pose} miroir={miroir} contour={enPause} libelle={libelle} ref={groupe} />;
 }
@@ -175,8 +177,8 @@ export function Vignette({ animation, miroir }: Pick<ProprietesSilhouette, 'anim
 
 export interface ProprietesPosesCles {
   animation: Animation;
-  /** Nom de l'exercice, affiché au-dessus. */
-  nom: string;
+  /** Nom de l'exercice, affiché au-dessus. Absent s'il est déjà écrit à côté. */
+  nom?: string;
   /** Avant le nom : « Ensuite ». */
   intitule?: string;
   /** Exercice unilatéral : écrit le côté et retourne le dessin pour la gauche. */
@@ -190,11 +192,13 @@ export interface ProprietesPosesCles {
 export function PosesCles({ animation, nom, intitule, cote, miroir = cote === 'gauche', enPause }: ProprietesPosesCles) {
   return (
     <figure className={styles.planche}>
-      <figcaption>
-        {intitule && <span>{intitule} </span>}
-        <b>{nom}</b>
-        {cote && <span> côté {cote}</span>}
-      </figcaption>
+      {nom && (
+        <figcaption>
+          {intitule && <span>{intitule} </span>}
+          <b>{nom}</b>
+          {cote && <span> côté {cote}</span>}
+        </figcaption>
+      )}
       <div>
         <Planche animation={animation} miroir={miroir} contour={enPause} libelle="" />
       </div>

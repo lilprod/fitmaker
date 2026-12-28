@@ -1,0 +1,49 @@
+.proposition {
+  padding: var(--espace-m);
+  border: var(--trait) solid var(--bord);
+  border-radius: var(--arrondi);
+}
+/* Un escalier de trois marches : le personnage est sur la sienne, la marche proposée est pleine. */
+.marches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  margin-bottom: var(--espace-m);
+}
+.marches > div > div {
+  height: var(--espace-2xl);
+}
+.marches p {
+  padding: var(--espace-2xs) var(--espace-xs);
+  border-top: var(--sol) solid var(--texte);
+  background: var(--voile);
+  font-weight: var(--graisse-forte);
+  font-size: var(--texte-s);
+  line-height: 1.2;
+}
+.marches > :nth-child(1) p {
+  min-height: var(--espace-xl);
+}
+.marches > :nth-child(2) p {
+  min-height: calc(var(--espace-xl) + var(--espace-l));
+}
+.marches > :nth-child(3) p {
+  min-height: calc(var(--espace-xl) + 2 * var(--espace-l));
+}
+.marches > [data-etat='propose'] p {
+  background: var(--fort);
+  color: var(--sur-fort);
+}
+.proposition h2 {
+  margin-bottom: var(--espace-xs);
+}
+.actions {
+  display: grid;
+  gap: var(--espace-2xs);
+  margin-top: var(--espace-m);
+}
+@container ecran (max-width: 16rem) {
+  .marches {
+    display: none;
+  }
+}

@@ -231,7 +231,7 @@ export function Galerie() {
         ))}
       </div>
 
-      <h2>Maquettes P1 à P4</h2>
+      <h2>Maquettes P1 à P7</h2>
       <div className={styles.ecrans}>
         {MAQUETTES.map((x) => (
           <Cas key={x.id} titre={x.titre}>

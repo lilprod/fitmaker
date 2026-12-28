@@ -12,6 +12,11 @@ const DESSINS = {
   valide: trait('M3.5 12.5l6 6L21 6', 4),
   fermer: trait('M5 5l14 14M19 5L5 19'),
   retour: trait('M14.5 4L6.5 12l8 8'),
+  suivant: trait('M9.5 4l8 8-8 8'),
+  filtrer: trait('M2 5.5h20M6 12h12M10 18.5h4'),
+  exporter: trait('M12 2v13M6.5 9.5L12 15l5.5-5.5M3 16v5h18v-5'),
+  importer: trait('M12 16V3M6.5 8.5L12 3l5.5 5.5M3 16v5h18v-5'),
+  effacer: trait('M3 6h18M9 6V2.5h6V6M5.5 6l1 15.5h11l1-15.5M10 10.5v7M14 10.5v7', 2.6),
   son: (
     <>
       {plein('M2 9h5l6-5v16l-6-5H2z')}

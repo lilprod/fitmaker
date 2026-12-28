@@ -1,0 +1,210 @@
+.semaine {
+  display: flex;
+  flex-direction: column;
+  padding: var(--espace-m) var(--marge);
+}
+.semaine h1 {
+  font-size: var(--t-titre-ecran);
+}
+.places {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--espace-xs);
+  height: var(--h-scene);
+  min-height: var(--h-tuile);
+  margin-top: var(--espace-s);
+}
+/* Semaine pas commencée : seulement les places, sans grand vide au-dessus. */
+.places:not(:has([data-etat='fait'])) {
+  height: auto;
+  min-height: 0;
+}
+.places > span {
+  display: flex;
+  flex-direction: column;
+}
+.places > span > span {
+  flex: 1;
+  min-height: 0;
+}
+.places > span::after {
+  content: '';
+  height: var(--sol-seance);
+  border: var(--trait) solid var(--texte);
+}
+.places > [data-etat='fait']::after {
+  background: var(--texte);
+}
+.mesure {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-s);
+  padding-top: var(--espace-m);
+}
+.valeur {
+  font: var(--graisse-chiffre) var(--t-valeur) / 0.76 var(--police-titre);
+  letter-spacing: var(--interlettre-chiffre);
+}
+.unite,
+.ouverte {
+  font: var(--graisse-titre) var(--t-unite) / 1 var(--police-titre);
+}
+.ouverte {
+  padding-top: var(--espace-m);
+}
+.unite small,
+.ouverte small {
+  display: block;
+  margin-top: var(--espace-2xs);
+  font: var(--graisse-forte) var(--texte-m) / 1.25 var(--police-texte);
+}
+@container ecran (min-width: 900px) {
+  .places:has([data-etat='fait']) {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+.graphique figcaption strong {
+  font: var(--graisse-titre) var(--titre-s) / 1 var(--police-titre);
+}
+.dessin {
+  margin-top: var(--espace-s);
+}
+.legende {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espace-xs);
+  font-size: var(--texte-s);
+}
+.colonnes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: var(--h-graphique);
+  border-bottom: var(--sol) solid var(--texte);
+}
+/* Empilés depuis le sol ; la rangée du haut reçoit le nombre. */
+.colonne {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.colonne > * {
+  flex: none;
+  width: calc(100% - var(--espace-xs));
+  max-width: var(--l-bloc);
+}
+.colonne > i {
+  height: calc((100% - var(--titre-s)) / var(--max) - var(--trait));
+  margin-bottom: var(--trait);
+}
+.colonne > i,
+.legende i {
+  background: var(--texte);
+  border-radius: var(--filet);
+}
+.colonne > b {
+  height: var(--titre-s);
+  font: var(--graisse-titre) var(--texte-l) / 1.1 var(--police-titre);
+  text-align: center;
+}
+/* Semaine en cours : blocs clairs et cernés, distincts même en gris. */
+.encours > i,
+.legende i {
+  background: var(--vif);
+  border: var(--trait) solid var(--texte);
+}
+.legende i {
+  width: var(--espace-m);
+  height: var(--espace-m);
+}
+.mois {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding-top: var(--espace-2xs);
+  min-height: var(--espace-l);
+}
+.mois span {
+  padding-left: var(--espace-2xs);
+  font-size: var(--texte-s);
+  line-height: 1.3;
+  color: var(--texte-doux);
+  white-space: nowrap;
+}
+.chiffres {
+  margin-top: var(--espace-xs);
+}
+.chiffres summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--cible);
+  font-weight: var(--graisse-forte);
+  text-decoration: underline;
+  text-decoration-thickness: var(--filet);
+  text-underline-offset: var(--espace-2xs);
+  cursor: pointer;
+}
+.chiffres table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.chiffres :is(th, td) {
+  padding: var(--espace-xs) 0;
+  border-bottom: var(--filet) solid var(--separation);
+  text-align: right;
+  font-weight: var(--graisse-texte);
+}
+.chiffres :is(th:first-child) {
+  text-align: left;
+}
+.chiffres thead th {
+  font-weight: var(--graisse-forte);
+}
+.chiffres small {
+  font-size: var(--texte-s);
+  color: var(--texte-doux);
+}
+
+.reperes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-m) var(--espace-xl);
+}
+.reperes > div {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-s);
+}
+.reperes dd {
+  margin: 0;
+  font: var(--graisse-chiffre) var(--t-repere) / 0.76 var(--police-titre);
+  letter-spacing: var(--interlettre-chiffre);
+}
+.reperes dt {
+  max-width: var(--l-grille);
+  font-weight: var(--graisse-forte);
+  line-height: 1.2;
+}
+@container ecran (max-width: 16rem) {
+  .mesure,
+  .reperes > div {
+    display: block;
+  }
+  .places {
+    height: 0;
+    min-height: var(--sol-seance);
+  }
+  .mois span {
+    font-size: var(--texte-xs);
+  }
+  .chiffres :is(th, td) {
+    font-size: var(--texte-s);
+  }
+}

@@ -1,0 +1,13 @@
+.vide {
+  max-width: var(--colonne);
+}
+.scene {
+  height: var(--h-tuile);
+}
+.titre {
+  margin: var(--espace-m) 0 var(--espace-2xs);
+  font: var(--graisse-titre) var(--titre-m) / 1 var(--police-titre);
+}
+.action {
+  margin-top: var(--espace-m);
+}

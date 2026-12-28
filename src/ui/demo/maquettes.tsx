@@ -1,9 +1,11 @@
 import type { ComponentType } from 'react';
 import { CERCLES } from './animations';
 import { Accueil } from './maquettesAccueil';
-import { Fin, Jour, JourChargement, JourFait, JourHorsLigne, JourImpossible, JourReprise } from './maquettesJour';
-import { ReglageTheme } from './maquetteTheme';
+import { Fin, Jour, JourChargement, JourFait, JourHorsLigne, JourImpossible, JourNiveau, JourReprise } from './maquettesJour';
+import { Bibliotheque, Fiche, FicheIntrouvable } from './maquettesExercices';
+import { Reglages, Sante } from './maquettesReglages';
 import { Seance } from './maquettesSeance';
+import { PageSuivi, SuiviChargement, SuiviErreur, SuiviVide } from './maquettesSuivi';
 
 export interface Maquette {
   id: string;
@@ -55,5 +57,33 @@ export const MAQUETTES: readonly Maquette[] = [
   m('p4-ressenti', 'P4 Ressenti donné', () => <Fin ressenti="bien" />),
   m('p4-arretee', 'P4 Séance arrêtée', () => <Fin arretee />),
   m('p4-erreur', 'P4 Enregistrement impossible', () => <Fin erreur />),
-  m('theme', 'Réglage du thème', () => <ReglageTheme />),
+  m('p2-niveau', 'P2 Proposer un niveau de plus', () => <JourNiveau />),
+  m('p2-niveau-doux', 'P2 Proposer plus doux', () => <JourNiveau descendre />),
+  m('p5', 'P5 Exercices', () => <Bibliotheque />),
+  m('p5-filtres', 'P5 Filtres ouverts', () => <Bibliotheque ouvert depart={{ corps: ['jambes'], materiel: ['sans'] }} />),
+  m('p5-filtree', 'P5 Liste filtrée', () => <Bibliotheque depart={{ corps: ['jambes'], materiel: ['sans'] }} />),
+  m('p5-aucun', 'P5 Aucun résultat', () => <Bibliotheque depart={{ corps: ['souplesse'], niveau: ['3'] }} />),
+  m('p5-fiche', 'P5 Fiche', () => <Fiche />),
+  m('p5-fiche-avis', 'P5 Fiche, zone à ménager', () => <Fiche avis />),
+  m('p5-fiche-longue', 'P5 Fiche, nom long', () => (
+    <Fiche id="planche-sur-les-genoux" nom="Relevé de bassin sur une jambe, l’autre tendue" />
+  )),
+  m('p5-introuvable', 'P5 Fiche introuvable', () => <FicheIntrouvable />),
+  m('p6', 'P6 Suivi', () => <PageSuivi />),
+  m('p6-debut-semaine', 'P6 Semaine pas commencée', () => <PageSuivi seances={0} />),
+  m('p6-objectif', 'P6 Objectif dépassé', () => <PageSuivi seances={4} />),
+  m('p6-vide', 'P6 Première visite', () => <SuiviVide />),
+  m('p6-chargement', 'P6 Chargement', () => <SuiviChargement />),
+  m('p6-erreur', 'P6 Lecture impossible', () => <SuiviErreur />),
+  m('p7', 'P7 Réglages', () => <Reglages />),
+  m('p7-modifier', 'P7 Changer un réglage', () => <Reglages fenetre="materiel" />),
+  m('p7-non-enregistre', 'P7 Réglage pas enregistré', () => <Reglages erreur />),
+  m('p7-import', 'P7 Import, confirmation', () => <Reglages importDepart={{ type: 'confirmer', fichier: 'fitmaker-2026-12-20.json' }} />),
+  m('p7-importe', 'P7 Import réussi', () => <Reglages donnees importDepart={{ type: 'importe', seances: 26 }} />),
+  m('p7-import-refuse', 'P7 Import refusé', () => (
+    <Reglages donnees importDepart={{ type: 'erreur', raison: 'Ce fichier n’est pas une sauvegarde FitMaker. Rien n’a été modifié.' }} />
+  )),
+  m('p7-effacer', 'P7 Tout effacer', () => <Reglages fenetre="effacer" />),
+  m('p7-effacer-erreur', 'P7 Effacement impossible', () => <Reglages fenetre="effacer" effacementRate />),
+  m('p7-sante', 'P7 Informations de santé', () => <Sante />),
 ];

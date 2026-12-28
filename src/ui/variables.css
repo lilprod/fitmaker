@@ -49,6 +49,15 @@
   --colonne: 40rem;
   --l-grille: 8.5rem;
   --l-onglets: 6.5rem;
+  --h-onglet: 5.625rem;
+  --l-panneau: 23rem;
+  --l-tuile: 9rem;
+  --h-tuile: 7rem;
+  --h-poses: 9rem;
+  --h-graphique: 10rem;
+  --l-bloc: 24px;
+  --l-interrupteur: 3.75rem;
+  --h-interrupteur: 2.125rem;
   --l-vignette: 3.5rem;
   --h-vignette: 2.75rem;
   /* Page de démonstration */
@@ -276,6 +285,7 @@
   --t-titre-ecran: var(--titre-l);
   --t-question: 2.75rem;
   --t-valeur: 8.5rem;
+  --t-repere: 4.5rem;
   --t-unite: var(--titre-m);
   --h-scene: max(9rem, 33cqh);
   --h-marcheur: 6.5rem;

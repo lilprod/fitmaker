@@ -1,0 +1,87 @@
+.tete {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--marge) var(--espace-m);
+}
+.barre {
+  display: flex;
+  justify-content: space-between;
+  margin-inline: calc(-1 * var(--marge));
+}
+.tete h1 {
+  font-size: var(--t-question);
+  line-height: 0.95;
+  overflow-wrap: break-word;
+}
+.scene {
+  position: relative;
+  height: var(--h-scene);
+  min-height: var(--h-tuile);
+  margin-top: var(--espace-s);
+}
+.scene > div {
+  position: absolute;
+  inset: 0;
+}
+.sol {
+  margin-inline: calc(-1 * var(--marge));
+}
+.reperes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-s) var(--espace-l);
+  padding-top: var(--espace-m);
+}
+.reperes dt {
+  font-size: var(--texte-s);
+  line-height: 1.2;
+}
+.reperes dd {
+  margin: 0;
+  font: var(--graisse-titre) var(--titre-m) / 1 var(--police-titre);
+}
+.poses {
+  height: var(--h-poses);
+  border-bottom: var(--sol) solid var(--texte);
+}
+.consignes {
+  counter-reset: etape;
+  display: grid;
+  gap: var(--espace-s);
+}
+.consignes li {
+  counter-increment: etape;
+  display: grid;
+  grid-template-columns: var(--espace-l) minmax(0, 1fr);
+  gap: var(--espace-s);
+  font-size: var(--texte-l);
+  line-height: 1.35;
+}
+.consignes li::before {
+  content: counter(etape);
+  font: var(--graisse-chiffre) var(--titre-m) / 0.95 var(--police-titre);
+}
+.erreurs {
+  display: grid;
+  gap: var(--espace-s);
+}
+.erreurs li {
+  display: flex;
+  gap: var(--espace-s);
+  line-height: 1.35;
+}
+.erreurs svg {
+  width: var(--texte-m);
+}
+@container ecran (min-width: 900px) {
+  .scene {
+    flex: 1;
+  }
+}
+/* Mouvement réduit : la scène montre déjà les poses côte à côte, immobiles. */
+@media (prefers-reduced-motion: reduce) {
+  .animer,
+  .poses {
+    display: none;
+  }
+}
