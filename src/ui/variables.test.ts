@@ -68,7 +68,9 @@ describe.each(['gymnase', 'elan'])('contrastes du thème %s', (theme) => {
       verifier('sur-fort', 'fort', 4.5);
       verifier('bord', 'fond', 3);
       verifier('focus', 'fond', 3);
-      verifier('corps-pres', 'fond', 3);
+      // Le personnage se détache par son contour foncé ou par son liseré clair, selon le fond.
+      verifier('contour', 'lisere', 7);
+      verifier('fleche', 'lisere', 4.5);
       // Ligne de sol : la part restante se détache de la part écoulée.
       verifier('texte', 'voile', 3);
       // Le bouton principal se voit par son fond, ou à défaut par son texte (AA mesuré ci-dessus).

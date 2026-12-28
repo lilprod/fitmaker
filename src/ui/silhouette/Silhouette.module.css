@@ -2,17 +2,81 @@
   width: 100%;
   height: 100%;
 }
-.pres {
-  fill: var(--corps-pres);
-}
-.loin {
-  fill: var(--corps-loin);
-}
-/* Jour entre les formes : un trait de la couleur du fond, peint sous l'aplat. */
-.joint {
-  stroke: var(--fond);
-  stroke-width: 1.5;
+/* Contour peint sous l'aplat : les raccords d'une même pièce ne se voient pas. */
+.piece {
+  stroke: var(--contour);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
   paint-order: stroke;
+}
+.lisere {
+  fill: var(--lisere);
+  stroke: var(--lisere);
+  stroke-width: 3.6;
+  stroke-linejoin: round;
+}
+.peau {
+  fill: var(--peau);
+}
+.peauLoin {
+  fill: var(--peau-loin);
+}
+.haut,
+.couture,
+.semelle {
+  fill: var(--haut);
+}
+.hautLoin {
+  fill: var(--haut-loin);
+}
+.bas {
+  fill: var(--short);
+}
+.basLoin {
+  fill: var(--short-loin);
+}
+.chaussure {
+  fill: var(--chaussure);
+}
+.chaussureLoin {
+  fill: var(--chaussure-loin);
+}
+.cheveux {
+  fill: var(--cheveux);
+}
+.piece.chignon {
+  fill: var(--cheveux);
+}
+.chignon {
+  display: var(--chignon);
+}
+.couture {
+  stroke: none;
+}
+.trait {
+  fill: none;
+  stroke-width: 0.7;
+  stroke-linecap: round;
+}
+.oeil {
+  fill: var(--contour);
+  stroke: none;
+}
+/* Sens du mouvement, sur les poses immobiles. */
+.fleche path {
+  fill: none;
+  stroke: var(--fleche);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fleche path:first-child {
+  stroke: var(--lisere);
+  stroke-width: 5;
+}
+.fleche path:last-child {
+  fill: var(--fleche);
+  stroke-width: 0.8;
 }
 .decor {
   fill: var(--voile);
@@ -25,17 +89,18 @@
   stroke: var(--texte);
   stroke-width: 1.5;
 }
-/* En pause, le corps devient un contour : l'arrêt se voit sans dépendre de la couleur. */
-.contour :is(.pres, .loin) {
+/* En pause, le personnage devient un dessin au trait : l'arrêt se voit sans dépendre de la couleur. */
+.contour .piece:not(.trait, .oeil, .cheveux, .chignon) {
   fill: var(--fond);
-  stroke: var(--texte);
-  stroke-width: 3.4;
-  stroke-linejoin: round;
-  paint-order: stroke;
 }
-
-.contour .raccord {
-  display: none;
+.contour .piece:not(.couture, .oeil) {
+  stroke: var(--texte);
+}
+.contour :is(.cheveux, .chignon, .oeil) {
+  fill: var(--texte);
+}
+.contour .lisere {
+  visibility: hidden;
 }
 
 .planche {

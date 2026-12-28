@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import type { Animation, Pose, ProprietesSilhouette } from '../../contrats';
 import { classes } from '../composants/classes';
-import { cadrer, disposer, RAYON_TETE, tracer, tracerDecor } from './dessin';
+import { cadrer, disposer, tracerDecor } from './dessin';
 import { dureeTotale, imageParlante, poseA, posesCles } from './geometrie';
+import { habiller, type Fleche } from './personnage';
 import styles from './Silhouette.module.css';
 
 const requete = () => window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -15,31 +16,40 @@ const useMouvementReduit = () => useSyncExternalStore(abonner, () => requete().m
 
 const f = (v: number) => v.toFixed(1);
 
-/** Les cinq formes, toujours dans cet ordre : `redessiner` s'appuie dessus. */
-function Corps({ pose, vue, ref }: { pose: Pose; vue: Animation['vue']; ref?: Ref<SVGGElement> | undefined }) {
-  const t = tracer(pose, vue);
-  return (
-    <g ref={ref}>
-      <path className={styles.loin} d={t.loin} />
-      <path className={styles.pres} d={t.corps} />
-      <circle className={classes(styles.pres, styles.joint)} r={RAYON_TETE} cx={f(t.tete[0])} cy={f(t.tete[1])} />
-      <path className={classes(styles.pres, styles.joint)} d={t.bras} />
-      <path className={classes(styles.pres, styles.raccord)} d={t.raccord} />
-    </g>
-  );
+/** Le liseré clair détache le personnage de n'importe quel fond ; le chignon a le sien, car il est facultatif. */
+function tracer(pose: Pose, vue: Animation['vue']): { classe: string | undefined; d: string }[] {
+  const pieces = habiller(pose, vue);
+  const lisere = pieces.filter((p) => !['trait', 'oeil', 'chignon'].includes(p.matiere)).map((p) => p.d).join('');
+  const chignon = pieces.find((p) => p.matiere === 'chignon')?.d ?? '';
+  return [
+    { classe: classes(styles.lisere, styles.chignon), d: chignon },
+    { classe: styles.lisere, d: lisere },
+    ...pieces.map((p) => ({ classe: classes(styles.piece, styles[p.matiere]), d: p.d })),
+  ];
 }
+
+/** Toujours les mêmes formes dans le même ordre : `redessiner` s'appuie dessus. */
+const Corps = ({ pose, vue, ref }: { pose: Pose; vue: Animation['vue']; ref?: Ref<SVGGElement> | undefined }) => (
+  <g ref={ref}>
+    {tracer(pose, vue).map(({ classe, d }, i) => (
+      <path key={i} className={classe} d={d} />
+    ))}
+  </g>
+);
 
 /** Met à jour un <Corps> sans repasser par React : 60 images par seconde pendant toute la séance. */
 function redessiner(groupe: SVGGElement, pose: Pose, vue: Animation['vue']) {
-  const t = tracer(pose, vue);
-  const [loin, corps, tete, bras, raccord] = groupe.children;
-  loin?.setAttribute('d', t.loin);
-  corps?.setAttribute('d', t.corps);
-  tete?.setAttribute('cx', f(t.tete[0]));
-  tete?.setAttribute('cy', f(t.tete[1]));
-  bras?.setAttribute('d', t.bras);
-  raccord?.setAttribute('d', t.raccord);
+  tracer(pose, vue).forEach(({ d }, i) => groupe.children[i]?.setAttribute('d', d));
 }
+
+const Fleches = ({ fleches }: { fleches: readonly Fleche[] }) =>
+  fleches.map(({ tige, pointe }, i) => (
+    <g key={i} className={styles.fleche}>
+      <path d={tige + pointe} />
+      <path d={tige} />
+      <path d={pointe} />
+    </g>
+  ));
 
 const Decor = ({ animation }: { animation: Animation }) =>
   animation.decor ? <path className={styles.decor} d={tracerDecor(animation.decor)} /> : null;
@@ -70,7 +80,7 @@ interface ProprietesPlanche extends Pick<ProprietesSilhouette, 'animation' | 'li
 /** Poses clés immobiles, côte à côte. Sert à <PosesCles> et au mouvement réduit. */
 function Planche({ animation, miroir, contour, libelle }: ProprietesPlanche) {
   const poses = useMemo(() => posesCles(animation), [animation]);
-  const { largeur, hauteur, cases, sols } = useMemo(() => disposer(animation, poses), [animation, poses]);
+  const { largeur, hauteur, cases, sols, fleches } = useMemo(() => disposer(animation, poses), [animation, poses]);
   return (
     <Cadre vueBoite={`0 0 ${f(largeur)} ${f(hauteur)}`} libelle={libelle} contour={contour}>
       {sols.map((y) => (
@@ -86,6 +96,7 @@ function Planche({ animation, miroir, contour, libelle }: ProprietesPlanche) {
           >
             <Decor animation={animation} />
             <Corps pose={pose} vue={animation.vue} />
+            <Fleches fleches={fleches[i]!} />
           </g>
         );
       })}

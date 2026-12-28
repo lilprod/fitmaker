@@ -19,3 +19,4 @@
 | 2026-12-28 | Pendant un repos, « Trop dur » et « J'ai mal » visent l'exercice qui vient d'être fait, et l'écran le nomme | C'est le moment où l'on s'en rend compte ; l'écran montre l'exercice suivant, il faut lever le doute |
 | 2026-12-28 | R6 précisée pour une séance écourtée | Arrêter tôt ne doit pas obliger à finir l'échauffement |
 | 2026-12-28 | Netlify pour l'essai sur téléphone (choix du commanditaire), non indexé | HTTPS indispensable pour garder l'écran allumé et installer l'application ; catalogue pas encore relu par un professionnel |
+| 2026-12-28 | Personnages habillés (visage, vêtements, baskets) et flèches de mouvement, à la place des silhouettes unies | Essai : les silhouettes ne montraient pas clairement l'exercice ; poses conservées, toujours sans fichier image |

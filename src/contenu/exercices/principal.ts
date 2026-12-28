@@ -84,16 +84,16 @@ const APPUI_MAIN: Membre = { vers: [68, 90], pli: [-1, -0.4] };
 // ───────────── Tirage des coudes ─────────────
 
 const TIRAGE_DEVANT = debout({ brasG: { angles: [4, -4] }, brasD: { angles: [2, -2] } });
-const TIRAGE_ARRIERE = debout({ brasG: { angles: [164, 8] }, brasD: { angles: [153, 4] } });
+const TIRAGE_ARRIERE = debout({ brasG: { angles: [146, -2] }, brasD: { angles: [136, -4] } });
 
 // ───────────── Bras et jambe opposés ─────────────
 
 const BRAS_EN_L_AIR: Membre = { angles: [-90, -90] };
-// Côté gauche légèrement décalé, pour voir les deux bras et les deux genoux.
+// Côtés légèrement décalés, pour voir les deux bras et les deux genoux.
 const BRAS_EN_L_AIR_G: Membre = { angles: [-76, -76] };
-const JAMBE_PLIEE_G: Membre = { angles: [-76, 12] };
+const JAMBE_PLIEE_G: Membre = { angles: [-104, -10] };
 const BRAS_DERRIERE_LA_TETE: Membre = { angles: [-163, -168] };
-const JAMBE_PLIEE: Membre = { angles: [-90, 0] };
+const JAMBE_PLIEE: Membre = { angles: [-80, 4] };
 const JAMBE_ALLONGEE: Membre = { angles: [-10, -8] };
 const surLeDos = (brasG: Membre, brasD: Membre, jambeG: Membre, jambeD: Membre): Pose =>
   profil({ bassin: [52, 87], tronc: 180, brasG, brasD, jambeG, jambeD });

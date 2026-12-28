@@ -45,6 +45,8 @@ Direction « Gymnase » : la silhouette tient debout sur une ligne de sol, au-de
 ## Silhouette
 - `<Silhouette animation libelle miroir enPause />` remplit son parent, pieds sur le bord bas : placer un `Sol` juste dessous. `libelle=""` si le nom est déjà écrit à côté.
 - `<PosesCles animation nom intitule cote />` : poses côte à côte, immobiles, dans l'ordre (1 posture tenue, 2 à 4 pour un mouvement). Une pose où le mouvement repasse n'est pas répétée. `<Vignette>` : une pose, pour les listes.
+- Le personnage (`personnage.ts`) habille la pose : visage, cheveux, tee-shirt, short, baskets. Ses couleurs sont dans `variables.css`, par thème (Gymnase : cheveux courts ; Élan : chignon). Le liseré clair le détache de tout fond. Le côté éloigné est plus sombre.
+- Poses côte à côte : une ou deux flèches rouges, calculées, montrent le mouvement depuis la pose précédente.
 - Mouvement réduit : `Silhouette` montre d'elle-même les poses côte à côte.
 - **Côté** : une animation unilatérale montre le côté droit. Pour la gauche, `miroir` ; `CadreSeance` et `PosesCles` le font à partir de `cote`.
 
@@ -57,4 +59,4 @@ Pour écrire des poses (repère de 100 × 100, sol à y = 92) :
 ## Tailles et accessibilité
 - `[data-adapte]` ajuste les tailles à l'écran. Les seuils sont dans `variables.css` : téléphone court, 600 px, 900 px, paysage, grand texte (200 %).
 - Zones tactiles : `--cible` (48 px) partout, `--cible-seance` (72 px) dans la séance.
-- Effort, repos et pause se distinguent sans couleur : silhouette pleine en mouvement ; mot « Repos » et poses immobiles ; mot « Pause » et silhouette au trait.
+- Effort, repos et pause se distinguent sans couleur : personnage en couleurs et en mouvement ; mot « Repos » et poses immobiles ; mot « Pause » et personnage au trait.

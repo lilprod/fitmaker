@@ -120,8 +120,6 @@
   --filet-nuit: #3b4b78;
   --bord-jour: #7482a6;
   --bord-nuit: #7686b8;
-  --loin-jour: #2746c4;
-  --loin-nuit: #7f9bff;
   --focus-jour: #2746c4;
   --repos-fond-jour: #2746c4;
   --repos-fond-nuit: #2746c4;
@@ -129,8 +127,20 @@
   --repos-voile-nuit: #1b339a;
   --repos-corps-jour: #ffffff;
   --repos-corps-nuit: #ffffff;
-  --repos-loin-jour: #afc0ff;
-  --repos-loin-nuit: #afc0ff;
+  /* Personnage : mêmes couleurs sur tous les fonds, grâce au liseré clair. */
+  --contour: #1c1726;
+  --lisere: #ffffff;
+  --peau: #b9754a;
+  --peau-loin: #8a5233;
+  --cheveux: #241a1c;
+  --haut: #ffffff;
+  --haut-loin: #c3cbdd;
+  --fleche: #d62b1a;
+  --short: #3050c8;
+  --short-loin: #1f3275;
+  --chaussure: #ff5a3c;
+  --chaussure-loin: #b83c27;
+  --chignon: none;
   --rideau: rgb(13 23 48 / 0.8);
 }
 [data-theme='elan'] {
@@ -154,8 +164,6 @@
   --filet-nuit: #37685a;
   --bord-jour: #6f8d82;
   --bord-nuit: #6f9e8e;
-  --loin-jour: #22674f;
-  --loin-nuit: #d9768d;
   --focus-jour: #0b3d2f;
   --repos-fond-jour: #0b3d2f;
   --repos-fond-nuit: #8e3249;
@@ -163,8 +171,20 @@
   --repos-voile-nuit: #6d2135;
   --repos-corps-jour: #ff9db2;
   --repos-corps-nuit: #ffffff;
-  --repos-loin-jour: #cc6b82;
-  --repos-loin-nuit: #e3a1b1;
+  /* Personnage : mêmes couleurs sur tous les fonds, grâce au liseré clair. */
+  --contour: #1c1726;
+  --lisere: #ffffff;
+  --peau: #b9754a;
+  --peau-loin: #8a5233;
+  --cheveux: #241a1c;
+  --haut: #ffffff;
+  --haut-loin: #c3cbdd;
+  --fleche: #d62b1a;
+  --short: #1f7d5f;
+  --short-loin: #0f4a38;
+  --chaussure: #ff5f80;
+  --chaussure-loin: #b83a56;
+  --chignon: inline;
   --rideau: rgb(8 38 30 / 0.8);
 }
 
@@ -192,8 +212,6 @@
   --fort: light-dark(var(--encre), var(--vif));
   --sur-fort: light-dark(var(--blanc), var(--encre));
   --focus: light-dark(var(--focus-jour), var(--blanc));
-  --corps-pres: light-dark(var(--encre), var(--vif));
-  --corps-loin: light-dark(var(--loin-jour), var(--loin-nuit));
 }
 [data-ambiance='carte'] {
   --fond: light-dark(var(--papier), var(--carte-nuit));
@@ -209,8 +227,6 @@
   --fort: light-dark(var(--encre), var(--vif));
   --sur-fort: light-dark(var(--blanc), var(--encre));
   --focus: light-dark(var(--encre), var(--blanc));
-  --corps-pres: light-dark(var(--encre), var(--vif));
-  --corps-loin: light-dark(var(--loin-jour), var(--loin-nuit));
 }
 [data-ambiance='effort'] {
   --fond: light-dark(var(--vif), var(--page-nuit));
@@ -227,8 +243,6 @@
   --fort: light-dark(var(--repos-corps-jour), var(--repos-corps-nuit));
   --sur-fort: var(--encre);
   --focus: var(--vif);
-  --corps-pres: light-dark(var(--repos-corps-jour), var(--repos-corps-nuit));
-  --corps-loin: light-dark(var(--repos-loin-jour), var(--repos-loin-nuit));
 }
 [data-ambiance='pause'] {
   --fond: light-dark(var(--papier), var(--page-nuit));
@@ -240,8 +254,6 @@
   --fort: var(--vif);
   --sur-fort: var(--encre);
   --focus: light-dark(var(--focus-jour), var(--blanc));
-  --corps-pres: var(--texte);
-  --corps-loin: var(--texte);
 }
 
 /*

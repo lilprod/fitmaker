@@ -26,12 +26,6 @@
   border-color: var(--fort);
   color: var(--sur-fort);
 }
-/* Le dessin prend la couleur du texte de la case choisie. */
-.option:is([aria-pressed='true'], [aria-checked='true']) .dessin {
-  --corps-pres: var(--sur-fort);
-  --corps-loin: var(--sur-fort);
-  --fond: var(--fort);
-}
 .option:active {
   border-color: var(--texte);
 }

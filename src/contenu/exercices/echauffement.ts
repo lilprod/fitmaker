@@ -25,8 +25,8 @@ const brasOuverts = (angleGauche: number, avantBras = angleGauche): Pose =>
 const mainsAuxHanches = (tronc: number): Pose =>
   deboutDeFace({
     tronc,
-    brasG: { vers: [44, 48], pli: [-1, 0] },
-    brasD: { vers: [56, 48], pli: [1, 0] },
+    brasG: { vers: [39.8, 45], pli: [-1, 0] },
+    brasD: { vers: [60.2, 45], pli: [1, 0] },
   });
 
 // ───────────── Boxe dans le vide ─────────────
