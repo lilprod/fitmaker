@@ -222,7 +222,7 @@ export function Bienvenue() {
   }
 
   return (
-    <EcranQuestion {...commun} question={question} aide={aide} pied={pied}>
+    <EcranQuestion {...commun} aLire={rang === TOTAL && !avis} question={question} aide={aide} pied={pied}>
       {contenu}
     </EcranQuestion>
   );

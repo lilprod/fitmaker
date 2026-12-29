@@ -2,7 +2,7 @@
 import { useCallback, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import type { Profil } from '../contrats';
-import { Bouton, BoutonIcone, Chargement, Ecran, Message, Section } from '../ui';
+import { Bouton, BoutonIcone, Chargement, Ecran, EcranQuestion, Message, Section } from '../ui';
 import { messageErreur, useApplication } from './application';
 import { EcranErreur } from './EcranErreur';
 import { useLecture } from './lecture';
@@ -51,14 +51,20 @@ export function Securite() {
     }
   };
 
-  return (
-    <Ecran
-      pied={
-        avis ? (
-          <Bouton occupe={envoi} onClick={() => void terminer('conseille')}>
-            Garder des séances douces
-          </Bouton>
-        ) : (
+  const echec = erreur && (
+    <Message ton="attention" titre="Ta réponse n’est pas enregistrée" annoncer>
+      {erreur}
+    </Message>
+  );
+
+  if (!avis) {
+    return (
+      <EcranQuestion
+        aLire
+        question="Ta santé avant tout"
+        aide={'Est-ce que l’une de ces phrases te concerne\u00a0? Seule la conclusion est gardée, sur cet appareil.'}
+        onRetour={() => retour('/reglages')}
+        pied={
           <>
             <Bouton occupe={envoi} onClick={() => void terminer('non_necessaire')}>
               Non, aucune
@@ -67,41 +73,41 @@ export function Securite() {
               Oui, au moins une
             </Bouton>
           </>
-        )
+        }
+      >
+        {echec}
+        {PHRASES.map((phrase) => (
+          <p key={phrase}>
+            <strong>{phrase}</strong>
+          </p>
+        ))}
+        <p>FitMaker s’adresse aux adultes.</p>
+      </EcranQuestion>
+    );
+  }
+
+  return (
+    <Ecran
+      pied={
+        <Bouton occupe={envoi} onClick={() => void terminer('conseille')}>
+          Garder des séances douces
+        </Bouton>
       }
     >
       <div>
         <BoutonIcone icone="retour" libelle="Retour" onClick={() => retour('/reglages')} />
       </div>
       <Section>
-        <h1>{avis ? 'Parles-en d’abord à un professionnel de santé' : 'Ta santé avant tout'}</h1>
-        {erreur && (
-          <Message ton="attention" titre="Ta réponse n’est pas enregistrée" annoncer>
-            {erreur}
-          </Message>
-        )}
-        {avis ? (
-          <>
-            <p>En attendant, tes séances resteront douces et sans saut.</p>
-            <Message>
-              FitMaker propose de l’activité physique générale. Ce n’est pas un avis médical. Au moindre malaise,
-              arrête-toi.
-            </Message>
-            <Bouton variante="lien" occupe={envoi} onClick={() => void terminer('obtenu')}>
-              J’ai déjà l’accord d’un professionnel
-            </Bouton>
-          </>
-        ) : (
-          <>
-            <p>Est-ce que l’une de ces phrases te concerne ? Seule la conclusion est gardée, sur cet appareil.</p>
-            {PHRASES.map((phrase) => (
-              <p key={phrase}>
-                <strong>{phrase}</strong>
-              </p>
-            ))}
-            <p>FitMaker s’adresse aux adultes.</p>
-          </>
-        )}
+        <h1>Parles-en d’abord à un professionnel de santé</h1>
+        {echec}
+        <p>En attendant, tes séances resteront douces et sans saut.</p>
+        <Message>
+          FitMaker propose de l’activité physique générale. Ce n’est pas un avis médical. Au moindre malaise,
+          arrête-toi.
+        </Message>
+        <Bouton variante="lien" occupe={envoi} onClick={() => void terminer('obtenu')}>
+          J’ai déjà l’accord d’un professionnel
+        </Bouton>
       </Section>
     </Ecran>
   );

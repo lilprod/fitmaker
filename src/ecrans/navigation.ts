@@ -4,12 +4,29 @@ import { useNavigate } from 'react-router';
 /** Rang de l'écran dans l'historique du navigateur, tenu par le routeur. */
 export const rangHistorique = (): number => (window.history.state as { idx?: number } | null)?.idx ?? 0;
 
+/** Retour demandé mais pas encore fait : sur un appareil lent, un double appui en ferait deux. */
+let retourEnRoute = false;
+
+function lancerRetour(revenir: () => void) {
+  if (retourEnRoute) return;
+  retourEnRoute = true;
+  const finir = () => {
+    clearTimeout(secours);
+    window.removeEventListener('popstate', finir);
+    retourEnRoute = false;
+  };
+  // Le navigateur peut ne jamais répondre : le bouton ne doit pas rester inerte.
+  const secours = setTimeout(finir, 1000);
+  window.addEventListener('popstate', finir);
+  revenir();
+}
+
 /** Comme le bouton retour ; sans écran précédent dans l'application, va à `repli`. */
 export function useRetour() {
   const naviguer = useNavigate();
   return useCallback(
     (repli: string) => {
-      if (rangHistorique() > 0) void naviguer(-1);
+      if (rangHistorique() > 0) lancerRetour(() => void naviguer(-1));
       else void naviguer(repli, { replace: true });
     },
     [naviguer],
