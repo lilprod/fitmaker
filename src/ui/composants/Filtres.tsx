@@ -21,6 +21,11 @@ export interface ProprietesFiltres {
   onToutRetirer: () => void;
   /** Démonstration : fenêtre déjà ouverte. */
   ouvertAuDepart?: boolean;
+  /** Fenêtre pilotée de l'extérieur (bouton retour du téléphone). Absent : le composant s'en charge. */
+  ouvert?: boolean;
+  onOuvrir?: () => void;
+  /** Croix, Échap ou « Voir n exercices ». */
+  onFermer?: () => void;
 }
 
 const compter = (n: number) => `${n}\u00a0${n > 1 ? 'exercices' : 'exercice'}`;
@@ -38,15 +43,25 @@ function Groupes({ groupes, onChanger }: Pick<ProprietesFiltres, 'groupes' | 'on
  * Filtres de la bibliothèque. Téléphone : un bouton, les filtres actifs à retirer d'un geste, le choix dans une
  * fenêtre. À partir de 900 px : tout reste ouvert dans la colonne de gauche.
  */
-export function Filtres({ groupes, resultats, onChanger, onToutRetirer, ouvertAuDepart = false }: ProprietesFiltres) {
-  const [ouvert, setOuvert] = useState(ouvertAuDepart);
+export function Filtres(proprietes: ProprietesFiltres) {
+  const { groupes, resultats, onChanger, onToutRetirer, ouvertAuDepart = false, onOuvrir, onFermer } = proprietes;
+  const [ouvertSeul, setOuvertSeul] = useState(ouvertAuDepart);
+  const ouvert = proprietes.ouvert ?? ouvertSeul;
+  const ouvrir = () => {
+    setOuvertSeul(true);
+    onOuvrir?.();
+  };
+  const fermer = () => {
+    setOuvertSeul(false);
+    onFermer?.();
+  };
   const actifs = groupes.flatMap((g) =>
     g.options.filter((o) => g.valeurs.includes(o.valeur)).map((o) => ({ groupe: g, option: o })),
   );
   return (
     <div className={styles.filtres}>
       <div className={styles.barre}>
-        <Bouton variante="secondaire" icone="filtrer" onClick={() => setOuvert(true)}>
+        <Bouton variante="secondaire" icone="filtrer" onClick={ouvrir}>
           Filtrer
         </Bouton>
         {actifs.length > 0 && (
@@ -80,10 +95,10 @@ export function Filtres({ groupes, resultats, onChanger, onToutRetirer, ouvertAu
       <div className={styles.panneau}>
         <Groupes groupes={groupes} onChanger={onChanger} />
       </div>
-      <Dialogue ouvert={ouvert} titre="Filtrer" onFermer={() => setOuvert(false)}>
+      <Dialogue ouvert={ouvert} titre="Filtrer" onFermer={fermer}>
         <Groupes groupes={groupes} onChanger={onChanger} />
         <div className={styles.valider}>
-          <Bouton onClick={() => setOuvert(false)}>{resultats > 0 ? `Voir ${compter(resultats)}` : 'Aucun exercice'}</Bouton>
+          <Bouton onClick={fermer}>{resultats > 0 ? `Voir ${compter(resultats)}` : 'Aucun exercice'}</Bouton>
         </div>
       </Dialogue>
     </div>

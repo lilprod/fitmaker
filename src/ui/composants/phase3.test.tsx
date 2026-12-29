@@ -28,6 +28,23 @@ it('Filtres : un filtre actif se retire d’un geste, et le nombre est annoncé'
   expect(screen.getByRole('status')).toHaveTextContent('0 exercice');
 });
 
+it('Filtres : la fenêtre se pilote de l’extérieur', async () => {
+  const [onOuvrir, onFermer] = [vi.fn(), vi.fn()];
+  const filtres = (ouvert: boolean) => (
+    <Filtres groupes={[]} resultats={3} onChanger={rien} onToutRetirer={rien} ouvert={ouvert} onOuvrir={onOuvrir} onFermer={onFermer} />
+  );
+  const { rerender } = render(filtres(false));
+  await userEvent.click(screen.getByRole('button', { name: 'Filtrer' }));
+  expect(onOuvrir).toHaveBeenCalledOnce();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  rerender(filtres(true));
+  await userEvent.click(screen.getByRole('button', { name: /^Voir 3/ }));
+  expect(onFermer).toHaveBeenCalledOnce();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  rerender(filtres(false));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
 it('Filtres : se choisissent au clavier dans la fenêtre, qui annonce le résultat', async () => {
   render(<FiltresVivants />);
   screen.getByRole('button', { name: 'Filtrer' }).focus();
@@ -176,4 +193,15 @@ it('DialogueEffacer : n’efface qu’une fois la case cochée, et l’oublie en
   rerender(fenetre(false));
   rerender(fenetre(true));
   expect(screen.getByRole('button', { name: 'Tout effacer' })).toBeDisabled();
+});
+
+it('DialogueEffacer : une copie ratée ne parle pas d’effacement', () => {
+  const fenetre = (titreErreur?: string) => (
+    <DialogueEffacer ouvert seances={2} erreur="Stockage plein." {...(titreErreur && { titreErreur })} onAnnuler={rien} onExporter={rien} onEffacer={rien} />
+  );
+  const { rerender } = render(fenetre());
+  expect(screen.getByText('Rien n’a été effacé')).toBeInTheDocument();
+  rerender(fenetre('Copie pas enregistrée'));
+  expect(screen.getByText('Copie pas enregistrée')).toBeInTheDocument();
+  expect(screen.queryByText('Rien n’a été effacé')).toBeNull();
 });

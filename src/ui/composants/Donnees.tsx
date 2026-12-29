@@ -83,6 +83,8 @@ export interface ProprietesDialogueEffacer {
   occupe?: boolean;
   /** Effacement raté : rien n'a changé, on peut réessayer. */
   erreur?: string | null;
+  /** Titre de l'erreur, si ce n'est pas l'effacement qui a raté (« La copie n’a pas été enregistrée »). */
+  titreErreur?: string;
   onAnnuler: () => void;
   /** Enregistrer une copie avant. La fenêtre reste ouverte. */
   onExporter: () => void;
@@ -91,7 +93,8 @@ export interface ProprietesDialogueEffacer {
 
 type ContenuEffacer = Omit<ProprietesDialogueEffacer, 'ouvert'>;
 
-function Contenu({ seances, occupe = false, erreur, onAnnuler, onExporter, onEffacer }: ContenuEffacer) {
+function Contenu(proprietes: ContenuEffacer) {
+  const { seances, occupe = false, erreur, titreErreur = 'Rien n’a été effacé', onAnnuler, onExporter, onEffacer } = proprietes;
   const [compris, setCompris] = useState<readonly 'oui'[]>([]);
   return (
     <>
@@ -103,7 +106,7 @@ function Contenu({ seances, occupe = false, erreur, onAnnuler, onExporter, onEff
         Enregistrer une copie d’abord
       </Bouton>
       {erreur && (
-        <Message ton="attention" titre="Rien n’a été effacé" annoncer>
+        <Message ton="attention" titre={titreErreur} annoncer>
           {erreur}
         </Message>
       )}

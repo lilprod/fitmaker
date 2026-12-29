@@ -27,7 +27,7 @@ Pour tout voir : `npm run dev`, puis `/src/ui/demo.html`. Une maquette seule : `
 | `Dialogue` | Fenêtre modale : focus retenu puis rendu. `onFermer` (croix, Échap) mène toujours à l'issue la moins lourde. |
 | `ListeExercices`, `LigneExercice` | Programme et catalogue. Avec `onOuvrir`, la ligne devient un bouton. |
 | `Sol`, `Segments`, `Semaine` | Ligne qui se vide ou se remplit ; étapes ; séances de la semaine, sans reproche si l'objectif n'est pas atteint. |
-| `Filtres` | P5. L'écran tient les valeurs et passe `resultats`. Dans un groupe les choix s'additionnent, d'un groupe à l'autre ils se cumulent. |
+| `Filtres` | P5. L'écran tient les valeurs et passe `resultats`. Dans un groupe les choix s'additionnent, d'un groupe à l'autre ils se cumulent. Pour que le bouton retour ferme la fenêtre : `ouvert`, `onOuvrir`, `onFermer`. |
 | `GrilleExercices`, `TuileExercice` | P5. Une grille par partie du corps ; ne pas afficher un groupe vide. |
 | `FicheExercice` | P5, écran entier. `reperes` : 2 à 4 mots. `avis` : un `Message` si l'exercice charge une zone à ménager. Bouton pour arrêter la démonstration. |
 | `SemaineEnCours`, `GraphiqueSemaines`, `Reperes` | P6. Passer tel quel le résultat de `CalculerSuivi`. **Omettre un repère à zéro.** |
@@ -35,7 +35,7 @@ Pour tout voir : `npm run dev`, puis `/src/ui/demo.html`. Une maquette seule : `
 | `RepriseSeance` | Remplace le `Terrain` de P2 quand `lireSeanceEnCours` rend une séance. |
 | `ListeReglages`, `LigneReglage`, `Interrupteur` | P7. La ligne ouvre un `Dialogue` avec le `Choix` de P1. L'interrupteur agit au toucher ; `indisponible` avec la raison dans `detail`. |
 | `ImportFichier` | P7. L'écran tient `etat` : `pret`, `lecture`, `confirmer`, `importe`, `erreur`. Rien à remplacer : sauter `confirmer`. |
-| `DialogueEffacer` | P7. Case à cocher, puis « Tout effacer ». `erreur` : rien n'a été effacé. |
+| `DialogueEffacer` | P7. Case à cocher, puis « Tout effacer ». `erreur` : rien n'a été effacé ; `titreErreur` si c'est autre chose qui a raté (la copie). |
 | `EtatVide` | Rien à montrer : ce qui viendra là, et un bouton. Une panne prend un `Message`, pas un `EtatVide`. |
 
 ## Séance (P3)
