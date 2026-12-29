@@ -28,31 +28,55 @@ export async function lireGenes(depot: Depot, id: string): Promise<Genes> {
   return historique.find((s) => s.id === id)?.genes ?? [];
 }
 
-export function creerSauvegarde(depot: Depot, onPanne: () => void) {
+/** Le code plutôt que la classe : n'importe quel dépôt qui respecte le contrat convient. */
+const estRemplacees = (erreur: unknown) => (erreur as { code?: unknown } | null)?.code === 'donnees_remplacees';
+
+interface Reactions {
+  /** Une écriture a échoué : appelé une seule fois, le répéter n'aiderait personne. */
+  onPanne: () => void;
+  /** Données effacées ou remplacées ailleurs : appelé une fois, plus rien ne sera écrit. */
+  onRemplacees: () => void;
+}
+
+export function creerSauvegarde(depot: Depot, epoque: string | undefined, { onPanne, onRemplacees }: Reactions) {
   let chaine: Promise<unknown> = Promise.resolve();
   let aEcrire: EtatLecteur | null = null;
   let prevue: Promise<boolean> | null = null;
   let prevenu = false;
 
-  /** `onPanne` n'est appelé qu'une fois : le répéter n'aiderait personne. */
-  const signaler = () => {
-    if (prevenu) return;
+  let perimee = false;
+  const perimer = () => {
+    if (perimee) return;
+    perimee = true;
+    aEcrire = null;
+    onRemplacees();
+  };
+  const signaler = (erreur: unknown) => {
+    if (estRemplacees(erreur)) return perimer();
+    if (prevenu || perimee) return;
     prevenu = true;
     onPanne();
   };
 
   function ajouter<T>(operation: () => Promise<T>): Promise<T> {
-    const resultat = chaine.then(() => avecDelai(operation()));
+    const resultat = chaine.then(() => {
+      if (perimee) throw new Error('Données remplacées');
+      return avecDelai(operation());
+    });
+    // Posé avant que l'appelant ne voie l'échec : `perimee()` est déjà à jour chez lui.
     chaine = resultat.catch(signaler);
     return resultat;
   }
   return {
+    perimee: () => perimee,
+    /** Constaté hors d'une écriture, au retour dans la fenêtre. */
+    perimer,
     /** Séance à reprendre. Seul le dernier état en attente est écrit ; faux si l'écriture échoue. */
     etat(etat: EtatLecteur): Promise<boolean> {
       aEcrire = etat;
       prevue ??= ajouter(() => {
         prevue = null;
-        return depot.enregistrerSeanceEnCours(aEcrire);
+        return depot.enregistrerSeanceEnCours(aEcrire, epoque);
       }).then(
         () => true,
         () => false,
@@ -67,10 +91,10 @@ export function creerSauvegarde(depot: Depot, onPanne: () => void) {
       return ajouter(async () => {
         const deja = await lireGenes(depot, realisee.id).catch(() => []);
         const complete = { ...realisee, genes: reunirGenes(deja, realisee.genes) };
-        await depot.enregistrerSeance(complete);
+        await depot.enregistrerSeance(complete, epoque);
         return complete;
       });
     },
-    effacer: (): Promise<void> => ajouter(() => depot.enregistrerSeanceEnCours(null)),
+    effacer: (): Promise<void> => ajouter(() => depot.enregistrerSeanceEnCours(null, epoque)),
   };
 }

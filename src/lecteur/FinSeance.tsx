@@ -10,19 +10,40 @@ interface Proprietes {
   onReporter: (() => void) | undefined;
 }
 
-/**
- * Entre la dernière étape et l'écran de fin : le temps d'enregistrer, ou de dire que c'est raté. La
- * séance n'est signalée finie (`onFin`) qu'une fois écrite dans l'historique.
- */
-export function FinSeance({ echec, onReessayer, onReporter }: Proprietes) {
-  const [plusTard, setPlusTard] = useState(false);
-  const accueil = onReporter ? (
+const Accueil = ({ onReporter }: Pick<Proprietes, 'onReporter'>) =>
+  onReporter ? (
     <Bouton onClick={onReporter}>Retour à l’accueil</Bouton>
   ) : (
     <a className={styles.accueil} href={import.meta.env.BASE_URL}>
       Retour à l’accueil
     </a>
   );
+
+/**
+ * « Tout effacer » ou un import dans une autre fenêtre : la séance s'arrête, rien n'est à réessayer.
+ * `gene` : une douleur avait été signalée, la personne doit savoir qu'elle n'est pas notée.
+ */
+export function SeanceRemplacee({ gene, onReporter }: Pick<Proprietes, 'onReporter'> & { gene: boolean }) {
+  return (
+    <Ecran>
+      <Section>
+        <h1>Séance arrêtée</h1>
+        <Message ton="info" annoncer actions={<Accueil onReporter={onReporter} />}>
+          Tes données ont été effacées ou remplacées dans une autre fenêtre. Cette séance ne sera pas enregistrée.
+          {gene && ' La douleur que tu as signalée n’est pas notée non plus.'}
+        </Message>
+      </Section>
+    </Ecran>
+  );
+}
+
+/**
+ * Entre la dernière étape et l'écran de fin : le temps d'enregistrer, ou de dire que c'est raté. La
+ * séance n'est signalée finie (`onFin`) qu'une fois écrite dans l'historique.
+ */
+export function FinSeance({ echec, onReessayer, onReporter }: Proprietes) {
+  const [plusTard, setPlusTard] = useState(false);
+  const accueil = <Accueil onReporter={onReporter} />;
   return (
     <Ecran>
       <Section>

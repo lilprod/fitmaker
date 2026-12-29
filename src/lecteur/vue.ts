@@ -31,6 +31,24 @@ function progression(etapes: readonly Etape[], index: number): { faits: number; 
   return { faits: secondCote(index) ? avant - 1 : avant, total: debuts.filter(Boolean).length };
 }
 
+/** Pour des répétitions, rien ne borne l'exercice : une consigne reste entre 4 et 8 s à l'écran. */
+const LECTURE_MIN_MS = 4000;
+const LECTURE_MAX_MS = 8000;
+
+/**
+ * La consigne à montrer : toutes passent au cours de l'exercice. Chronométré, elles se partagent sa
+ * durée. En répétitions, elles se suivent et recommencent tant que la personne n'a pas fini.
+ */
+function consigneDe({ cible }: EtapeExercice, ecouleMs: number, consignes: readonly string[]): string {
+  const n = consignes.length;
+  if (cible.type === 'duree') {
+    return consignes[Math.min(n - 1, Math.floor((ecouleMs * n) / (cible.secondes * 1000)))] ?? '';
+  }
+  const part = (cible.nombre * cible.secondesParRepetition * 1000) / n;
+  const lecture = Math.min(LECTURE_MAX_MS, Math.max(LECTURE_MIN_MS, part));
+  return consignes[Math.floor(ecouleMs / lecture) % n] ?? '';
+}
+
 /** La séance s'ouvre sur un repos : le temps de s'installer. Les anciennes séances n'en ont pas. */
 export const estPreparation = (etat: EtatLecteur): boolean =>
   etat.indexEtape === 0 && etat.seance.etapes[0]?.type === 'repos';
@@ -38,8 +56,9 @@ export const estPreparation = (etat: EtatLecteur): boolean =>
 const PREPARATION = { titre: 'Prépare-toi', consigne: 'Pose ton téléphone bien en vue.' };
 
 /**
- * Ce que la voix dit à cette étape : pendant l'effort le nom, le côté et les consignes, sinon ce qui
- * vient. `rappel` sert au retour d'une pause, `dureeMs` vaut null pour des répétitions.
+ * Ce que la voix dit à cette étape. `entete` : le nom et le côté, ou pendant un repos ce qui vient ;
+ * c'est aussi le rappel au retour d'une pause. `consigne` : celle de l'écran, vide pendant un repos.
+ * `dureeMs` vaut null pour des répétitions.
  */
 export function phrasesVoix(etat: EtatLecteur, catalogue: readonly Exercice[]) {
   const { etapes } = etat.seance;
@@ -48,14 +67,12 @@ export function phrasesVoix(etat: EtatLecteur, catalogue: readonly Exercice[]) {
   const montree = etapeMontree(etapes, index);
   const { nom, consignes } = fiche(catalogue, montree.exerciceId);
   const cote = montree.cote ? [`Côté ${montree.cote}.`] : [];
-  const exercice = [`${nom}.`, ...cote];
   if (etape.type === 'repos') {
     const debut = estPreparation(etat) ? PREPARATION.titre : 'Repos';
-    const toutes = [`${debut}.`, `Ensuite\u00a0: ${nom}.`, ...cote];
-    return { toutes, rappel: toutes, dureeMs: etape.secondes * 1000 };
+    return { entete: [`${debut}.`, `Ensuite\u00a0: ${nom}.`, ...cote], consigne: '', dureeMs: etape.secondes * 1000 };
   }
   const dureeMs = etape.cible.type === 'duree' ? etape.cible.secondes * 1000 : null;
-  return { toutes: [...exercice, ...consignes], rappel: exercice, dureeMs };
+  return { entete: [`${nom}.`, ...cote], consigne: consigneDe(etape, etat.ecouleEtapeMs, consignes), dureeMs };
 }
 
 export type Vue = Pick<
@@ -84,9 +101,8 @@ export function vueSeance(etat: EtatLecteur, catalogue: readonly Exercice[]): Vu
       ? { type: 'repetitions', nombre: cible!.type === 'repetitions' ? cible!.nombre : 0 }
       : { type: 'temps', secondes: reste, part: reste / secondes };
 
-  // La consigne change d'une série à l'autre et à mi-temps : toutes finissent par être lues.
-  const secondeMoitie = mesure.type === 'temps' && mesure.part <= 0.5;
-  const consigne = exercice.consignes[(montree.serie - 1 + (secondeMoitie ? 1 : 0)) % exercice.consignes.length];
+  // Pendant un repos, rien à l'écran : la consigne vient avec l'effort.
+  const consigne = etape.type === 'repos' ? '' : consigneDe(etape, etat.ecouleEtapeMs, exercice.consignes);
 
   const serie = `série ${montree.serie} sur ${montree.series}`;
   const apres = etapes[index + 1];
@@ -114,7 +130,7 @@ export function vueSeance(etat: EtatLecteur, catalogue: readonly Exercice[]): Vu
     pendantRepos: repos,
     exercice: { nom: exercice.nom, animation: exercice.animation },
     cote: montree.cote,
-    consigne: consigne ?? '',
+    consigne,
     ...(preparation && { titreRepos: PREPARATION.titre, consigneRepos: PREPARATION.consigne }),
     mesure,
     serie: repos ? `Bientôt la ${serie}` : `S${serie.slice(1)}`,

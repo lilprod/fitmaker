@@ -1,4 +1,5 @@
 import { Bouton, Dialogue } from '../ui';
+import { Retenue } from './Retenue';
 
 interface Proprietes {
   ouvert: boolean;
@@ -13,6 +14,8 @@ interface Proprietes {
 export function DialogueSansRemplacement({ ouvert, calmePossible, onFermer, onCalme, onArreter }: Proprietes) {
   return (
     <Dialogue ouvert={ouvert} titre="Pas d’autre exercice sûr" onFermer={onFermer}>
+      {/* Souvent ouverte sur un double appui : « Arrêter la séance » ne doit pas partir tout seul. */}
+      <Retenue />
       {calmePossible ? (
         <>
           <p>Aucun autre exercice ne convient. Tu peux finir en douceur avec le retour au calme, ou t’arrêter là.</p>

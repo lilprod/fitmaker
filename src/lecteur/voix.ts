@@ -57,12 +57,15 @@ export function taire(): void {
   }
 }
 
-/** Remplace ce qui se disait : la voix ne se superpose jamais à elle-même. */
-function dire(phrases: readonly string[]): boolean {
+/**
+ * Dit les phrases, à la place de ce qui se disait, ou `aLaSuite` : la voix ne se superpose jamais à
+ * elle-même.
+ */
+function dire(phrases: readonly string[], aLaSuite = false): boolean {
   const voix = voixFrancaise();
   if (!voix) return false;
   try {
-    taire();
+    if (!aLaSuite) taire();
     synthese()?.resume(); // restée en pause après un passage en arrière-plan, elle ne dirait plus rien
     // Une parole par phrase : certains navigateurs coupent les longues.
     for (const phrase of phrases) prononcer(phrase, voix);
@@ -73,30 +76,44 @@ function dire(phrases: readonly string[]): boolean {
 }
 
 /**
- * Dit chaque étape pendant que la séance tourne. Se tait à la pause, à l'étape suivante et en
- * quittant ; au retour d'une pause, ne redit que le nom et le côté.
+ * Dit chaque étape pendant que la séance tourne, puis chaque consigne quand elle arrive à l'écran,
+ * une seule fois. Se tait à la pause, à l'étape suivante et en quittant ; au retour d'une pause, ne
+ * redit que le nom et le côté.
  */
 export function useAnnonceVocale(etat: EtatLecteur, catalogue: readonly Exercice[], active: boolean): void {
-  const dite = useRef('');
+  const annoncee = useRef('');
+  const consignesDites = useRef(new Set<string>());
   const enCours = etat.statut === 'en_cours';
-  const { toutes, rappel, dureeMs } = phrasesVoix(etat, catalogue);
-  // Le texte en fait partie : un exercice remplacé à la même place est annoncé en entier.
-  const cle = `${etat.indexEtape} ${toutes.join(' ')}`;
+  const { entete, consigne, dureeMs } = phrasesVoix(etat, catalogue);
+  // Le nom en fait partie : un exercice remplacé à la même place est annoncé en entier.
+  const cle = `${etat.indexEtape} ${entete.join(' ')}`;
 
-  const parler = useEffectEvent(() => {
-    if (document.visibilityState !== 'visible') return;
-    if (dureeMs !== null && dureeMs - etat.ecouleEtapeMs <= TROP_TARD_MS) return;
-    if (dire(dite.current === cle ? rappel : toutes)) dite.current = cle;
+  const peutParler = () =>
+    document.visibilityState === 'visible' && (dureeMs === null || dureeMs - etat.ecouleEtapeMs > TROP_TARD_MS);
+
+  const annoncer = useEffectEvent(() => {
+    if (!peutParler()) return;
+    if (annoncee.current === cle) return void dire(entete);
+    if (!dire(consigne ? [...entete, consigne] : entete)) return;
+    annoncee.current = cle;
+    consignesDites.current = new Set([consigne]);
+  });
+  const poursuivre = useEffectEvent(() => {
+    if (!consigne || annoncee.current !== cle || consignesDites.current.has(consigne) || !peutParler()) return;
+    if (dire([consigne], true)) consignesDites.current.add(consigne);
   });
 
   useEffect(() => {
     if (!active || !enCours) return;
-    const attente = setTimeout(() => parler(), DELAI_MS);
+    const attente = setTimeout(() => annoncer(), DELAI_MS);
     return () => {
       clearTimeout(attente);
       taire();
     };
   }, [active, enCours, cle]);
+  useEffect(() => {
+    if (active && enCours) poursuivre();
+  }, [active, enCours, consigne]);
 }
 
 const ecouterVoix = (avertir: () => void) => {

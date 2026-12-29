@@ -88,9 +88,10 @@ const ecouler = (ms: number) => act(async () => void (await vi.advanceTimersByTi
 const secondes = (s: number) => ecouler(s * 1000);
 const bouton = (nom: string | RegExp) => screen.getByRole('button', { name: nom });
 const absent = (nom: string | RegExp) => expect(screen.queryByRole('button', { name: nom })).toBeNull();
+/** Quelques millisecondes : le retrait d'une entrée d'historique n'est pas immédiat, même simulé. */
 async function appuyer(nom: string | RegExp) {
   await act(async () => void fireEvent.click(bouton(nom)));
-  await ecouler(0);
+  await ecouler(5);
 }
 /** Laisse passer le délai anti double appui. */
 async function toucher(nom: string | RegExp) {
@@ -125,6 +126,7 @@ function visibilite(valeur: DocumentVisibilityState) {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-28T10:00:00'));
+  window.history.replaceState(null, ''); // l'historique du navigateur passe d'un test à l'autre
   // Mouvement réduit : des dessins fixes, sans boucle d'animation à dérouler.
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
   depot = creerDepotMemoire();

@@ -155,9 +155,24 @@ describe('voix', () => {
     expect(journal.every((p) => !p || p.voix === 'locale')).toBe(true);
     oublier();
     await ecouler(10_000);
-    expect(dit()).toEqual(['Marche sur place.', 'Premier repère de marche-sur-place.', 'Garde le dos droit.']);
+    expect(dit()).toEqual(['Marche sur place.', 'Premier repère de marche-sur-place.']);
     // Coupée avant de parler à nouveau : jamais deux annonces l'une sur l'autre.
     expect(journal.findIndex((p) => p === null)).toBeLessThan(journal.findIndex((p) => p !== null));
+  });
+
+  test('chaque consigne est dite quand elle arrive à l’écran, à la suite, une seule fois', async () => {
+    await ouvrir();
+    await ecouler(12_000);
+    expect(screen.getByText('Premier repère de marche-sur-place.')).toBeTruthy();
+    oublier();
+    await ecouler(14_000);
+    expect(screen.getByText('Garde le dos droit.')).toBeTruthy();
+    expect(journal).toEqual([{ texte: 'Garde le dos droit.', voix: 'locale', volume: 1 }]); // sans coupure
+    await appuyer('Pause');
+    oublier();
+    await appuyer('Reprendre');
+    await ecouler(700);
+    expect(dit()).toEqual(['Marche sur place.']);
   });
 
   test('le côté est dit', async () => {

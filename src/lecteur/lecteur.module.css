@@ -13,3 +13,14 @@
   min-height: var(--cible);
   font-weight: var(--graisse-forte);
 }
+.retenue {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  animation: relacher 600ms forwards;
+}
+@keyframes relacher {
+  to {
+    visibility: hidden;
+  }
+}
