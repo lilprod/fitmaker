@@ -1,0 +1,26 @@
+/* « Arrêter la séance » reste en vue même quand les endroits défilent. */
+.suites {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--l-grille)), 1fr));
+  gap: var(--espace-xs);
+  margin-bottom: calc(-1 * var(--espace-s));
+  padding-block: var(--espace-xs) var(--espace-s);
+  background: var(--fond);
+}
+.suites > * {
+  padding-inline: var(--espace-xs);
+  font-size: var(--titre-s);
+}
+/* Grand texte : les boutons mangeraient la fenêtre, ils suivent les endroits. */
+@container ecran (max-width: 16rem) {
+  .suites {
+    position: static;
+  }
+}
+@media (max-height: 17rem) {
+  .suites {
+    position: static;
+  }
+}

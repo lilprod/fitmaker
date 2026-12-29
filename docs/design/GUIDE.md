@@ -18,11 +18,11 @@ Pour tout voir : `npm run dev`, puis `/src/ui/demo.html`. Une maquette seule : `
 | Composant | Usage |
 |---|---|
 | `Ecran` | Cadre de tout écran hors séance. `pied` : action fixe en bas. `onglets` : écrans de premier niveau. Dès 900 px, `colonnes` : deux colonnes qui défilent seules (P2, fiche, P6) ; `"panneau"` : filtres étroits à gauche (P5) ; `"ensemble"` : un titre, puis deux blocs qui défilent ensemble (P7). |
-| `Onglets` | Aujourd'hui, Exercices, Suivi, Réglages, toujours dans cet ordre. En bas ; sur le côté en paysage et dès 900 px. `onNaviguer(onglet, e)` : `e.preventDefault()` puis routeur. |
+| `Onglets` | Aujourd'hui, Exercices, Suivi, Réglages, toujours dans cet ordre. En bas ; sur le côté en paysage et dès 900 px. `onNaviguer(onglet, e)` : `e.preventDefault()` puis routeur. Sourde aux doigts pendant `--duree-inertie` à son arrivée (double appui) ; le clavier n'attend pas. |
 | `Terrain` | Scène colorée de P2 et P4 : titre, animation, `valeur`, `unite`, `details`, puis les actions. `ActionsSecondaires` aligne les liens. |
 | `Bouton`, `BoutonIcone` | `principal`, `secondaire`, `lien` ; `icone` ; `occupe` pendant un enregistrement (garde le focus, ne répond plus). Icône seule : `libelle` obligatoire. |
 | `Choix` | Une réponse : l'appui répond, sans bouton « Continuer ». `multiple` : cases à cocher et bouton dans `pied`. `disposition` : `liste`, `grille`, `ligne` (2 ou 3 mots), `chiffres`. |
-| `EcranQuestion` | Une question de P1 ; la silhouette avance avec `rang`. À chaque question, le focus va au titre et un double appui ne répond qu'une fois : garder **le même** `EcranQuestion` d'une question à l'autre, sans `key`. |
+| `EcranQuestion` | Une question de P1 ; la silhouette avance avec `rang`. À chaque question, le focus va au titre et un double appui ne répond qu'une fois : garder **le même** `EcranQuestion` d'une question à l'autre, sans `key`. `aLire` : texte de santé à lire avant de répondre ; `pied` suit alors le texte dans le défilement et ne le recouvre jamais. Sans `rang` ni `total` : écran isolé (Réglages). |
 | `Message` | `info`, `attention`, `succes`, `horsLigne` ; `titre` et `actions` facultatifs. |
 | `Dialogue` | Fenêtre modale : focus retenu puis rendu. `onFermer` (croix, Échap) mène toujours à l'issue la moins lourde. |
 | `ListeExercices`, `LigneExercice` | Programme et catalogue. Avec `onOuvrir`, la ligne devient un bouton. |
@@ -45,6 +45,7 @@ Pour tout voir : `npm run dev`, puis `/src/ui/demo.html`. Une maquette seule : `
 - **Repos** : `exercice` est l'exercice **à venir**, même si c'est une nouvelle série du même. Il s'affiche pose par pose, avec `cote` s'il se fait d'un côté.
 - `message` prend la place de la consigne (« On passe à plus facile. ») ; le lecteur gère sa durée. `annonce` : une phrase par étape pour les lecteurs d'écran, jamais chaque seconde.
 - **Téléphone couché** (hauteur ≤ 500 px) : rien à faire, `CadreSeance` se recompose seul. Mêmes propriétés, même ordre de lecture. Ne rien ajouter en haut de l'écran : la hauteur est comptée.
+- Une fenêtre passée en enfant prend d'elle-même les cibles de 72 px.
 - `DialogueGene` et `DialogueQuitter` se passent en enfants. Mettre en pause **avant** d'ouvrir l'une ou l'autre. Dans `DialogueGene`, « Arrêter la séance » reste toujours possible, et le message d'urgence ne se retire pas.
 
 ## Suivi (P6)

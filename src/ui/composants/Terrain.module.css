@@ -35,7 +35,10 @@
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: var(--interlettre-chiffre);
 }
+/* À côté du nombre tant qu'il reste de quoi lire, dessous sinon. */
 .unite {
+  flex: 1 1 var(--l-tuile);
+  min-width: 0;
   font: var(--graisse-titre) var(--t-unite) / 1 var(--police-titre);
 }
 .unite small {

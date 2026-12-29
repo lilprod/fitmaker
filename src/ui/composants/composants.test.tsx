@@ -78,6 +78,19 @@ it('EcranQuestion : le focus va au titre de la question suivante, pas à l’ouv
   expect(screen.getByRole('heading', { name: 'Question 2' })).toHaveFocus();
 });
 
+it('EcranQuestion `aLire` : les réponses suivent le texte dans le défilement, sans pied fixe', () => {
+  render(
+    <EcranQuestion aLire question="Ta santé avant tout" onRetour={() => undefined} pied={<Bouton>Non, aucune</Bouton>}>
+      <p>À lire</p>
+    </EcranQuestion>,
+  );
+  const reponse = screen.getByRole('button', { name: 'Non, aucune' });
+  expect(screen.getByRole('main')).toContainElement(reponse);
+  expect(screen.getByText('À lire').compareDocumentPosition(reponse)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(screen.getByRole('button', { name: 'Retour' })).toBeInTheDocument();
+  expect(screen.queryByText(/Question/)).toBeNull();
+});
+
 it('EcranQuestion : un double appui ne valide pas aussi la question suivante', async () => {
   const onContinuer = vi.fn();
   function Parcours() {

@@ -29,7 +29,7 @@ export function RepriseSeance({ exercice, minutesRestantes, progression, quand, 
     >
       <Segments faits={faits} total={total} />
       <p className="hors-ecran">
-        {faits} exercices faits sur {total}
+        {faits} {faits > 1 ? 'exercices faits' : 'exercice fait'} sur {total}
       </p>
       <Bouton icone="lecture" onClick={onReprendre}>
         Reprendre la séance

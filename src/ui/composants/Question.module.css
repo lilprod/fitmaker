@@ -45,6 +45,30 @@
   max-width: calc(var(--colonne) + 2 * var(--marge));
   margin-inline: auto;
 }
+/* Texte à lire avant de répondre : serré, pour tenir à l'écran autant que possible. */
+.aLire .sol {
+  margin-top: var(--espace-s);
+}
+.aLire .reponses {
+  gap: var(--espace-s);
+  line-height: 1.35;
+}
+.suite {
+  display: grid;
+  gap: var(--espace-xs);
+  margin-top: var(--espace-xs);
+}
+/* Téléphone couché : la question à gauche, le texte et les réponses à droite. */
+@container ecran (min-aspect-ratio: 1/1) and (max-height: 500px) and (min-width: 16rem) {
+  .aLire {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    min-height: 100%;
+  }
+  .aLire .sol {
+    display: none;
+  }
+}
 @container ecran (max-width: 16rem) {
   .barre {
     font-size: var(--texte-s);

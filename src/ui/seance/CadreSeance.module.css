@@ -1,4 +1,7 @@
 .ecran {
+  /* Les fenêtres ouvertes en séance ont les mêmes grandes cibles que l'écran. */
+  --cible: var(--cible-seance);
+  --cible-grande: var(--cible-seance);
   container: ecran / size;
   position: relative;
   height: var(--hauteur-ecran);
@@ -320,6 +323,19 @@
   }
   .gestes {
     padding: var(--espace-2xs) 0 var(--espace-2xs) var(--marge);
+  }
+  /* Un message a besoin de largeur : il prend, le temps qu'il s'affiche, la place du dessin. */
+  .piste:has(.texte .message) {
+    grid-template:
+      'marge consigne etape' auto
+      'marge consigne nom' auto
+      'marge consigne compte' auto
+      'marge consigne ensuite' minmax(0, 1fr)
+      'sol sol sol' var(--sol-seance)
+      'gestes gestes gestes' auto / var(--cible-seance) minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+  .piste:has(.message) > .scene {
+    display: none;
   }
 }
 /* Grand texte : le compte à rebours passe en premier, les gestes sur deux colonnes. */

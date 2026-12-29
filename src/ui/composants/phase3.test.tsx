@@ -139,6 +139,13 @@ it('RepriseSeance : dit ce qui reste et laisse repartir de zéro', async () => {
   expect(onNouvelle).toHaveBeenCalledOnce();
 });
 
+it('RepriseSeance : accorde « 1 exercice fait »', () => {
+  render(
+    <RepriseSeance exercice={{ nom: 'Pont fessier', animation: SQUAT }} minutesRestantes={9} progression={{ faits: 1, total: 12 }} onReprendre={rien} onNouvelle={rien} />,
+  );
+  expect(screen.getByText('1 exercice fait sur 12')).toBeInTheDocument();
+});
+
 /* ───── P7 ───── */
 
 it('Interrupteur : bascule à la barre d’espace, sauf s’il est indisponible', async () => {

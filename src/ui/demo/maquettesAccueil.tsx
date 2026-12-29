@@ -139,6 +139,7 @@ export function Accueil({ depart = 1, avis: avisDepart = false }: { depart?: num
       ) : (
         <EcranQuestion
           {...commun}
+          aLire
           question="Ta santé avant tout"
           aide="Est-ce que l’une de ces phrases te concerne ? Seule la conclusion est gardée, sur cet appareil."
           pied={

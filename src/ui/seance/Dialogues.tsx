@@ -4,6 +4,7 @@ import { Bouton } from '../composants/Bouton';
 import { Choix, type Option } from '../composants/Choix';
 import { Dialogue } from '../composants/Dialogue';
 import { Message } from '../composants/Message';
+import styles from './Dialogues.module.css';
 
 export interface ProprietesDialogueQuitter {
   ouvert: boolean;
@@ -52,12 +53,14 @@ function ContenuGene({ onAutreExercice, onArreter }: Pick<ProprietesDialogueGene
         en Europe, sinon ton numéro local.
       </Message>
       <Choix legende="Où as-tu mal ?" disposition="grille" options={ZONES} valeur={zone} onChoisir={setZone} />
-      <Bouton disabled={!zone} onClick={() => zone && onAutreExercice(zone)}>
-        {zone ? 'Faire un autre exercice' : 'Choisis d’abord l’endroit'}
-      </Bouton>
-      <Bouton variante="secondaire" onClick={() => onArreter(zone)}>
-        Arrêter la séance
-      </Bouton>
+      <div className={styles.suites}>
+        <Bouton disabled={!zone} onClick={() => zone && onAutreExercice(zone)}>
+          {zone ? 'Faire un autre exercice' : 'Choisis d’abord l’endroit'}
+        </Bouton>
+        <Bouton variante="secondaire" onClick={() => onArreter(zone)}>
+          Arrêter la séance
+        </Bouton>
+      </div>
     </>
   );
 }
