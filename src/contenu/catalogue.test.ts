@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Exercice, Phase, Point, ZoneSensible } from '../contrats';
+import { dureeTotale, poseA } from '../ui/silhouette/geometrie';
+import { orteil } from '../ui/silhouette/personnage';
 import { CATALOGUE } from '.';
 import { construirePlanche } from './planche';
 import planche from './planche.html?raw';
@@ -77,6 +79,25 @@ describe('poses', () => {
     for (const e of CATALOGUE) {
       const appuis = e.materiel.filter((m) => m === 'chaise' || m === 'mur');
       expect(e.animation.decor?.type, e.id).toBe(appuis[0]);
+    }
+  });
+
+  test('les jambes ne rencontrent jamais le mur, pendant tout le mouvement', () => {
+    for (const { id, animation } of CATALOGUE) {
+      const { decor, vue } = animation;
+      if (decor?.type !== 'mur') continue;
+      const total = dureeTotale(animation);
+      for (let i = 0; i < 48; i++) {
+        const pose = poseA(animation, (total * i) / 48);
+        for (const c of ['G', 'D'] as const) {
+          const dehors = pose[`hanche${c}`][0] >= pose.bassin[0] ? 1 : -1;
+          const bout = orteil(pose[`genou${c}`], pose[`pied${c}`], vue, dehors);
+          for (const [x] of [pose[`genou${c}`], pose[`pied${c}`], bout]) {
+            const marge = decor.cote === 'droite' ? decor.x - x : x - decor.x;
+            expect(marge, `${id}, instant ${i}, jambe ${c}`).toBeGreaterThanOrEqual(3);
+          }
+        }
+      }
     }
   });
 

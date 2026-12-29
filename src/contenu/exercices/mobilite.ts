@@ -1,7 +1,7 @@
 /** Mobilité : remuer doucement les grandes articulations. */
 import type { Exercice, Point, Pose } from '../../contrats';
 import { debout, deboutDeFace, image } from '../bases';
-import { profil, type Membre } from '../squelette';
+import { polaire, profil, type Membre } from '../squelette';
 import { enPlanche, MAIN_AU_SOL } from './pompes';
 
 // ───────────── À quatre pattes ─────────────
@@ -46,12 +46,20 @@ const GENOU_OUVERT = deboutDeFace({ ...HANCHES, jambeD: { points: [[73, 55], [68
 
 // ───────────── Balancé de jambe ─────────────
 
-const balance = (jambeD: number): Pose =>
-  debout({
-    bassin: [40, 50.4],
-    brasG: { vers: [64.5, 34], pli: [-0.3, 1] },
-    jambeG: { vers: [39, 90], pli: [1, 0] },
-    jambeD: { angles: [jambeD, jambeD + 4] },
+// De face : c’est la vue qui montre un mur placé sur le côté. La jambe libre part vers
+// l’extérieur puis croise devant, et ne va jamais jusqu’au mur. Vue un peu raccourcie,
+// elle passe au-dessus du sol au lieu de le racler.
+const jambeLibre = (angle: number): Membre => {
+  const hanche: Point = [54.5, 50.2];
+  return { points: [polaire(hanche, angle, 19), polaire(hanche, angle, 38)] };
+};
+const balance = (angle: number): Pose =>
+  deboutDeFace({
+    bassin: [50, 50.2],
+    brasG: { vers: [24, 33], pli: [0, 1] },
+    brasD: { vers: [61, 49], pli: [1, 0] },
+    jambeG: { vers: [46, 90], pli: [-1, 0] },
+    jambeD: jambeLibre(angle),
   });
 
 // ───────────── Marche sur les mains ─────────────
@@ -188,18 +196,18 @@ export const MOBILITE: readonly Exercice[] = [
     unilateral: true,
     cible: { type: 'repetitions', nombre: 10, secondesParRepetition: 3 },
     consignes: [
-      'Tiens-toi au mur d’une main.',
-      'Balance la jambe devant, puis derrière, sans forcer.',
-      'Garde le buste droit.',
+      'Mets-toi de côté au mur et tiens-le d’une main.',
+      'Balance l’autre jambe sur le côté, puis croise devant.',
+      'Garde le buste droit, sans forcer.',
     ],
-    erreursFrequentes: ['Lancer la jambe trop haut.', 'Creuser le dos.'],
+    erreursFrequentes: ['Lancer la jambe trop haut.', 'Pencher le buste.'],
     respiration: 'Respire normalement, sans bloquer.',
     plusFacileId: null,
     plusDifficileId: null,
     animation: {
-      vue: 'profil',
-      decor: { type: 'mur', x: 68, cote: 'droite' },
-      images: [image(balance(56), 1200), image(balance(124), 1200)],
+      vue: 'face',
+      decor: { type: 'mur', x: 22, cote: 'gauche' },
+      images: [image(balance(56), 1200), image(balance(112), 1200)],
     },
   },
   {
