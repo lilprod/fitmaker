@@ -8,12 +8,18 @@
     <link rel="icon" href="/icone.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script src="/theme.js"></script>
+    <style>
+      /* Montré par theme.js dès l'échec, ou seul au bout de 12 s si même theme.js n'est pas arrivé. */
+      #racine:not(:empty) + #secours { display: none; }
+      #secours { visibility: hidden; animation: secours 0s 12s forwards; }
+      #secours.visible { visibility: visible; animation: none; }
+      @keyframes secours { to { visibility: visible; } }
+    </style>
     <title>FitMaker</title>
   </head>
   <body>
     <div id="racine"></div>
-    <!-- Montré par theme.js si l'application n'a pas pu se charger (réseau coupé au premier lancement). -->
-    <div id="secours" role="alert" style="padding: 48px 24px" hidden>
+    <div id="secours" role="alert" style="padding: 48px 24px">
       <h1>FitMaker ne s’est pas chargé</h1>
       <p>Vérifie ta connexion, puis réessaie. Après une première visite complète, l’application s’ouvre même sans réseau.</p>
       <p style="margin-top: 24px"><a href="/" style="display: inline-block; padding: 16px 24px; border: 2px solid; color: inherit; font-weight: 700">Réessayer</a></p>

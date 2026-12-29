@@ -32,3 +32,5 @@
 | 2026-12-29 | Une séance interrompue depuis plus d'une heure ne se reprend plus ; ce qui est fait reste dans le suivi | Reprendre à froid en plein effort contredit R6 (qualité M4) ; durée choisie par prudence, à faire valider par le professionnel |
 | 2026-12-29 | L'écran de séance revérifie la séance avec le profil actuel, à l'ouverture et au retour sur la fenêtre | Une zone déclarée dans une autre fenêtre était ignorée (qualité B1) |
 | 2026-12-29 | « Balancé de jambe au mur » se fait sur le côté puis en croisant, dessiné de face | De profil, un mur placé sur le côté ne peut pas être montré ; mouvement à faire valider par le professionnel |
+| 2026-12-29 | Une séance dont tous les exercices ont été passés ne compte pas dans la semaine | Le suivi doit dire ce qui a été fait |
+| 2026-12-29 | La limite d'une heure vaut aussi pour une pause restée à l'écran | Même risque de reprendre à froid |

@@ -10,14 +10,18 @@ interface Cumul {
 
 const VIDE: Cumul = { seances: 0, actifSecondes: 0 };
 
+/** Une séance dont tout a été passé n'en est pas une, même menée jusqu'au bout. */
+const compte = (s: SeanceRealisee) => s.statut === 'terminee' && s.actifSecondes > 0;
+
 /** Seules les séances terminées comptent ; les minutes actives comptent aussi les abandons. */
 function cumulerParSemaine(historique: readonly SeanceRealisee[]): Map<number, Cumul> {
   const semaines = new Map<number, Cumul>();
-  for (const { dateLocale, statut, actifSecondes } of historique) {
+  for (const realisee of historique) {
+    const { dateLocale, actifSecondes } = realisee;
     const semaine = numeroSemaine(dateLocale);
     const cumul = semaines.get(semaine) ?? VIDE;
     semaines.set(semaine, {
-      seances: cumul.seances + (statut === 'terminee' ? 1 : 0),
+      seances: cumul.seances + (compte(realisee) ? 1 : 0),
       actifSecondes: cumul.actifSecondes + actifSecondes,
     });
   }
@@ -55,6 +59,6 @@ export const calculerSuivi: CalculerSuivi = (historique, profil, aujourdhui: Dat
       const { seances, actifSecondes } = lire(semaine);
       return { lundi: lundiDeSemaine(semaine), seances, minutesActives: enMinutes(actifSecondes) };
     }),
-    totalSeances: historique.filter((s) => s.statut === 'terminee').length,
+    totalSeances: historique.filter(compte).length,
   };
 };

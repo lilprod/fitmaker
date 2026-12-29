@@ -107,6 +107,7 @@ function Ouverture({ depart: recu }: { depart: Depart }) {
   const retour = useRetour();
   const [sceau] = useState(() => creerSceau(depot));
   const [sortie, setSortie] = useState(false);
+  const [pauseTropLongue, setPauseTropLongue] = useState(false);
   // Lu une seule fois : le lecteur enregistre ensuite son propre état.
   const lire = useCallback(
     () =>
@@ -158,7 +159,9 @@ function Ouverture({ depart: recu }: { depart: Depart }) {
       if (etat) await ecarter(depot, etat, epoque).catch(() => {});
       setSortie(true);
     } catch {
-      // Le stockage ne répond pas : le lecteur le signale à sa prochaine écriture.
+      // Le stockage ne répond pas : le lecteur le signale à sa prochaine écriture. Après une longue
+      // absence, il ne reprendra pas : « Aujourd'hui » dira ce qui ne va pas.
+      if (longueAbsence) setSortie(true);
     }
   });
   useEffect(() => {
@@ -181,6 +184,13 @@ function Ouverture({ depart: recu }: { depart: Depart }) {
       window.removeEventListener('focus', focus);
     };
   }, []);
+
+  // La fenêtre est restée visible, séance en pause : la limite d'une heure vaut aussi.
+  useEffect(() => {
+    if (!pauseTropLongue) return;
+    const attente = setTimeout(() => void controler(true));
+    return () => clearTimeout(attente);
+  }, [pauseTropLongue]);
 
   if (sortie) return <Navigate to="/" replace />;
   if (lecture.etat === 'erreur') return <EcranErreur message={lecture.message} onReessayer={recharger} />;
@@ -208,6 +218,11 @@ function Ouverture({ depart: recu }: { depart: Depart }) {
       onPreferences={changerPreferences}
       onFin={finir}
       onReporter={() => retour('/')}
+      reprisePermise={(depuis) => {
+        if (!tropAncienne(depuis, Date.now())) return true;
+        setPauseTropLongue(true);
+        return false;
+      }}
     />
   );
 }

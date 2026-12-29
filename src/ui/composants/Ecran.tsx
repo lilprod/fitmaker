@@ -1,5 +1,6 @@
 import { useEffect, useRef, type MouseEvent, type MouseEventHandler, type ReactNode } from 'react';
 import { classes } from './classes';
+import { noterPointeur, retenirDoubleAppui } from './doubleAppui';
 import { Icone, type NomIcone } from './Icone';
 import styles from './Ecran.module.css';
 
@@ -27,28 +28,6 @@ function rendreDefilables(contenu: HTMLElement) {
   }
 }
 
-/** Second geste d'un double appui : délai et écart au plus. */
-const DOUBLE_APPUI = { ms: 500, px: 32 };
-// `pointeur` est lu à l'appui : selon les navigateurs, `click` ne le dit pas.
-const dernierAppui: { ecran: object | null; x: number; y: number; t: number; pointeur: string } = {
-  ecran: null, x: 0, y: 0, t: 0, pointeur: '',
-};
-
-/**
- * Vrai si ce geste est le second d'un double appui commencé sur l'écran d'avant : il visait un bouton
- * qui n'est plus là. Le clavier et les lecteurs d'écran (`detail` à 0) ne sont jamais retenus.
- */
-function viseLEcranDAvant(e: MouseEvent, ecran: object) {
-  if (e.detail === 0) return false;
-  const { clientX: x, clientY: y, timeStamp: t } = e;
-  // Le navigateur compte lui-même les clics de souris, pas toujours ceux du doigt.
-  const second = e.detail > 1
-    || (dernierAppui.pointeur !== 'mouse' && t - dernierAppui.t < DOUBLE_APPUI.ms && Math.hypot(x - dernierAppui.x, y - dernierAppui.y) < DOUBLE_APPUI.px);
-  const retenu = second && dernierAppui.ecran !== null && dernierAppui.ecran !== ecran;
-  Object.assign(dernierAppui, { x, y, t }, !retenu && { ecran });
-  return retenu;
-}
-
 /** Cadre de tous les écrans hors séance : défilement, marges, encoches, tailles adaptées. */
 export function Ecran({ children, pied, onglets, colonnes, onClickCapture }: ProprietesEcran) {
   const contenu = useRef<HTMLElement>(null);
@@ -62,18 +41,13 @@ export function Ecran({ children, pied, onglets, colonnes, onClickCapture }: Pro
     return () => window.removeEventListener('resize', ajuster);
   });
   const filtrer = (e: MouseEvent) => {
-    if (viseLEcranDAvant(e, instance.current)) {
-      e.preventDefault();
-      e.stopPropagation();
-    } else onClickCapture?.(e);
+    if (!retenirDoubleAppui(e, instance.current)) onClickCapture?.(e);
   };
   return (
     <div
       className={styles.ecran}
       data-ambiance="page"
-      onPointerDownCapture={(e) => {
-        dernierAppui.pointeur = e.pointerType;
-      }}
+      onPointerDownCapture={noterPointeur}
       onClickCapture={filtrer}
     >
       <div className={styles.cadre} data-adapte>

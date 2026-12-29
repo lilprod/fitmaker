@@ -20,7 +20,7 @@ window.addEventListener(
     if (!e.target || e.target.tagName !== 'SCRIPT') return;
     var montrer = function () {
       var secours = document.getElementById('secours');
-      if (secours) secours.hidden = false;
+      if (secours) secours.className = 'visible';
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montrer);
     else montrer();

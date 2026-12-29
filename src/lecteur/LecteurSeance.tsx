@@ -39,7 +39,7 @@ function etatInitial(seance: Seance, reprise: EtatLecteur | null): EtatLecteur {
 }
 
 export function LecteurSeance({
-  seance, reprise, entree, depot, epoque, preferences, onPreferences, onFin, onReporter,
+  seance, reprise, entree, depot, epoque, preferences, onPreferences, onFin, onReporter, reprisePermise,
 }: ProprietesLecteurSeance) {
   const [etat, setEtat] = useState(() => etatInitial(seance, reprise));
   const [genes, setGenes] = useState<SeanceRealisee['genes']>(reprise?.genes ?? []);
@@ -62,6 +62,7 @@ export function LecteurSeance({
   const reprendreEnFermant = useRef(false);
   const finLancee = useRef(false);
   const finSignalee = useRef(false);
+  const enPauseDepuis = useRef(reprise?.dernierTicMs ?? null);
 
   const avertir = (texte: string) =>
     setAvertissements((avant) => (avant.includes(texte) ? avant : [...avant, texte]));
@@ -79,6 +80,7 @@ export function LecteurSeance({
     if (sauvegarde.perimee()) return avant;
     const { etat: apres, signaux } = reduireLecteur(avant, action, Date.now());
     if (apres === avant) return avant;
+    if (apres.statut === 'pause' && avant.statut !== 'pause') enPauseDepuis.current = Date.now();
     etatRef.current = apres;
     setEtat(apres);
 
@@ -331,6 +333,8 @@ export function LecteurSeance({
     debloquerSon();
     if (danger()) return ouvrirSansIssue();
     if (type !== 'reprendre' && tropTot()) return;
+    const depuis = enPauseDepuis.current;
+    if (etatRef.current.statut === 'pause' && depuis !== null && reprisePermise?.(depuis) === false) return;
     agir({ type });
   }
 
@@ -371,8 +375,14 @@ export function LecteurSeance({
     if (!estFinie(agir({ type: 'pause' }))) setFenetre('quitter');
   }
 
-  function continuer() {
+  /** Un bouton ferme la fenêtre : le second appui d'un double appui ne touche pas ce qu'il y a dessous. */
+  function fermerFenetre() {
     setFenetre(null);
+    setRetenue((n) => n + 1);
+  }
+
+  function continuer() {
+    fermerFenetre();
     if (reprendreEnFermant.current) avancer('reprendre');
   }
 
@@ -423,11 +433,11 @@ export function LecteurSeance({
         ouvert={fenetre === 'son'}
         preferences={preferences}
         onChanger={changerSons}
-        onFermer={() => setFenetre(null)}
+        onFermer={fermerFenetre}
       />
       <DialogueGene
         ouvert={fenetre === 'gene'}
-        onFermer={() => setFenetre(null)}
+        onFermer={fermerFenetre}
         onAutreExercice={autreExercice}
         onArreter={arreter}
       />
@@ -442,7 +452,7 @@ export function LecteurSeance({
       <DialogueSansRemplacement
         ouvert={typeof fenetre === 'object' && fenetre !== null}
         calmePossible={calme !== null}
-        onFermer={() => setFenetre(null)}
+        onFermer={fermerFenetre}
         onCalme={() => calme && passerAuCalme(calme)}
         onArreter={() => arreter(null)}
       />

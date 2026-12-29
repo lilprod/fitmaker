@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { BoutonIcone } from './Bouton';
+import { noterPointeur, retenirDoubleAppui } from './doubleAppui';
 import styles from './Dialogue.module.css';
 
 export interface ProprietesDialogue {
@@ -31,6 +32,8 @@ export function Dialogue({ ouvert, titre, onFermer, children }: ProprietesDialog
       className={styles.dialogue}
       data-ambiance="carte"
       aria-labelledby={idTitre}
+      onPointerDownCapture={noterPointeur}
+      onClickCapture={(e) => void retenirDoubleAppui(e, e.currentTarget)}
       onCancel={(e) => {
         e.preventDefault();
         onFermer();

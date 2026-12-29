@@ -119,7 +119,8 @@ for (const [nom, motif] of [['le script de l’application', '**/assets/*.js'], 
     await page.route(motif, (route) => route.abort('internetdisconnected'));
     await page.goto('/');
     await preuve(page, `m8-reseau-coupe-${motif.includes('assets') ? 'script' : 'tous-les-scripts'}`);
-    await expect(page.getByRole('heading', { name: 'FitMaker ne s’est pas chargé' })).toBeVisible();
+    // Sans aucun script, seul un délai de 12 s (index.html) peut le montrer.
+    await expect(page.getByRole('heading', { name: 'FitMaker ne s’est pas chargé' })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Vérifie ta connexion, puis réessaie.')).toBeVisible();
     const reessayer = page.getByRole('link', { name: 'Réessayer' });
     await expect(reessayer).toBeVisible();

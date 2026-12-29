@@ -36,6 +36,12 @@ describe('calculerSuivi', () => {
     expect(suivi.totalSeances).toBe(1);
   });
 
+  it('ne compte pas une séance dont tout a été passé', () => {
+    const suivi = calculerSuivi([seance('2026-12-28', { actifSecondes: 0 })], profil, '2026-12-30');
+    expect(suivi.semaine.seances).toBe(0);
+    expect(suivi.totalSeances).toBe(0);
+  });
+
   it('additionne les secondes avant d\'arrondir en minutes', () => {
     const courtes = [1, 2, 3].map(() => seance('2026-12-28', { actifSecondes: 25 }));
     expect(calculerSuivi(courtes, profil, '2026-12-28').semaine.minutesActives).toBe(1);

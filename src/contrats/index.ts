@@ -328,6 +328,11 @@ export interface ProprietesLecteurSeance {
    * effacées ou remplacées dans une autre fenêtre.
    */
   onReporter?: () => void;
+  /**
+   * Demandé avant de reprendre après une pause. Faux : le lecteur reste en pause et l'appelant met la
+   * séance de côté, parce qu'elle attend depuis trop longtemps.
+   */
+  reprisePermise?: (enPauseDepuisMs: number) => boolean;
 }
 
 // ───────────── Interface visuelle (designer-ui-ux) ─────────────
