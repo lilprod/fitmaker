@@ -323,3 +323,11 @@ Construction : script de 641 Ko (195 Ko compressé), styles 46 Ko (9 Ko), deux p
 ### Corrections apportées aux épreuves
 
 Des erreurs des tests eux-mêmes ont été corrigées, sans toucher à ce qu'ils exigent : heures sans fuseau (un test de minuit passait à tort), attente du focus et de la séance avant de taper au clavier, attente de l'écriture de la gêne avant de recharger, attente de la fin des glissements avant de mesurer les fenêtres. Les nombres au-dessus des barres du Suivi, signalés comme débordant à 200 %, ne recouvrent rien : ils sont exclus de la mesure après contrôle visuel.
+
+## Après la seconde passe (orchestrateur)
+
+- Corrigés : M4 (pause restée à l'écran), m8 (aucun script reçu), n1, n2, n3. Une séance entièrement passée ne compte plus dans la semaine.
+- Dernier passage complet (`cac6a00`) : 277 parcours réussis sur 278. L'échec (« texte200 : zones ») venait de l'épreuve, qui jugeait la fenêtre pendant son ouverture ; avec une attente, même exigence, 120 réussites sur 120. `npm run verif` : 1035 tests réussis.
+- Site d'essai mis à jour le 29 décembre 2026. Rejoués en ligne : séance complète, hors ligne, B1 (a), M1 (effacement), M2 (« J'ai mal »).
+- Toujours ouvert : un échec isolé de `seance.spec.ts` (« la séance reprend où elle en était »), jamais reproduit, cause inconnue.
+- Lighthouse n'a pas été relancé après ces dernières corrections.
