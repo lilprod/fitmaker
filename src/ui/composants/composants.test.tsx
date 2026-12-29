@@ -107,6 +107,16 @@ it('Ecran : le second geste d’un double appui ne touche pas l’écran suivant
   expect(suivant).toHaveBeenCalledTimes(2);
 });
 
+it('Ecran : la personne qui insiste sur le nouveau bouton est entendue', () => {
+  const suivant = vi.fn();
+  const { rerender } = render(<Ecran key="bilan"><button type="button">Quitter</button></Ecran>);
+  fireEvent.pointerDown(screen.getByRole('button'), { pointerType: 'touch' });
+  fireEvent.click(screen.getByRole('button'), { detail: 1, clientX: 100, clientY: 600 });
+  rerender(<Ecran key="fin"><button type="button" onClick={suivant}>Terminer</button></Ecran>);
+  for (let i = 0; i < 2; i++) fireEvent.click(screen.getByRole('button'), { detail: 1, clientX: 100, clientY: 600 });
+  expect(suivant).toHaveBeenCalledTimes(1);
+});
+
 it('EcranQuestion : un double appui ne valide pas aussi la question suivante', async () => {
   const onContinuer = vi.fn();
   function Parcours() {
