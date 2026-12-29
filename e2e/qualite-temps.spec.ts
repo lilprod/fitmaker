@@ -89,11 +89,11 @@ test('passage à l’heure d’été : la semaine en cours compte les séances d
 });
 
 /** Une séance interrompue en plein effort, il y a longtemps. */
-function interrompue(date: string): EtatLecteur {
+function interrompue(date: string, dernierTicMs = Date.parse(`${date}T10:00:00+01:00`)): EtatLecteur {
   const seance = { ...seancePrevue(), id: `seance-${date}-1`, dateLocale: date };
   const index = seance.etapes.findIndex((e) => e.type === 'exercice' && e.phase === 'principal');
   return {
-    ...creerLecteur(seance), statut: 'pause', dernierTicMs: 0, actifMs: 120_000, indexEtape: index,
+    ...creerLecteur(seance), statut: 'pause', dernierTicMs, actifMs: 120_000, indexEtape: index,
     indexMinimal: 0, resultats: seance.etapes.slice(0, index).map((_, i) => ({ indexEtape: i, resultat: 'faite' })),
   };
 }
@@ -106,6 +106,8 @@ test('M · séance interrompue il y a 40 jours : on ne reprend pas en plein effo
   const reprendre = bouton(page, 'Reprendre la séance');
   await expect(reprendre.or(bouton(page, 'Commencer'))).toBeVisible();
   await preuve(page, 'M-reprise-apres-40-jours');
+  await expect(page.getByText('mieux vaut repartir avec un échauffement. Ce que tu as fait reste dans ton suivi.')).toBeVisible();
+  expect((await lire<SeanceRealisee>(page, 'seances'))[0]!.actifSecondes).toBe(120);
   if (await reprendre.isVisible()) {
     await reprendre.click();
     await toucher(page, 'Reprendre');
@@ -116,3 +118,28 @@ test('M · séance interrompue il y a 40 jours : on ne reprend pas en plein effo
       CATALOGUE.find((c) => premier.type === 'exercice' && c.id === premier.exerciceId)!.nom);
   }
 });
+
+/* La limite d'une heure, application fermée puis rouverte. */
+for (const [nom, decalageMin, reprend] of [
+  ['59 minutes plus tard : la séance se reprend', 59, true],
+  ['61 minutes plus tard : elle ne se reprend plus', 61, false],
+  ['horloge reculée d’un mois : elle ne se reprend plus', -30 * 24 * 60, false],
+] as const) {
+  test(`limite d’une heure, ${nom}`, async ({ page }) => {
+    const depart = Date.parse('2026-12-28T10:00:00+01:00');
+    await page.clock.setSystemTime(new Date(depart));
+    const etat = interrompue('2026-12-28', depart);
+    await ouvrir(page, '/', [['enCours', { cle: 'courant', valeur: etat }]]);
+    await titre(page, 'On reprend ?');
+    await page.clock.setSystemTime(new Date(depart + decalageMin * 60_000));
+    await page.reload();
+    if (reprend) {
+      await expect(bouton(page, 'Reprendre la séance')).toBeVisible();
+    } else {
+      await expect(page.getByText('mieux vaut repartir avec un échauffement. Ce que tu as fait reste dans ton suivi.')).toBeVisible();
+      await expect(bouton(page, 'Commencer')).toBeVisible();
+      expect(await lire(page, 'enCours')).toEqual([]);
+      expect(await lire<SeanceRealisee>(page, 'seances')).toHaveLength(1);
+    }
+  });
+}

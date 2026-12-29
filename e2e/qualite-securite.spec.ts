@@ -7,7 +7,7 @@ import { CATALOGUE } from '../src/contenu';
 import type { EtatLecteur, Exercice, Profil, SeanceRealisee, ZoneSensible } from '../src/contrats';
 import { creerLecteur } from '../src/moteur';
 import {
-  DATE, PROFIL, bouton, commencer, deposer, faite, figer, installerHorloge, ligneProfil, ligneSeance, lire, onglet,
+  DATE, PROFIL, RECENT, bouton, commencer, deposer, faite, figer, installerHorloge, ligneProfil, ligneSeance, lire, onglet,
   ouvrir, passerTout, preuve, seancePrevue, titre, toucher,
 } from './aide';
 
@@ -50,7 +50,44 @@ async function declarerZone(page: Page, zone: ZoneSensible) {
   await expect(bouton(page, /^Zones à ménager/)).toContainText(LIBELLE[zone], { ignoreCase: true });
 }
 
+const ECARTEE = 'Ta séance a changé : l’ancienne ne correspond plus à tes réglages.';
+const GARDEE = 'Ce que tu as fait reste dans ton suivi.';
+
+/**
+ * Retient chaque nom d'exercice montré, même un instant, à partir du chargement de la page.
+ * `enSeance` : seulement tant que l'écran de séance est là.
+ */
+async function surveiller(page: Page, enSeance = false) {
+  await page.addInitScript((seulementEnSeance) => {
+    const vus = new Set<string>();
+    const fenetre = window as unknown as { vus: Set<string>; seanceMontree: boolean };
+    fenetre.vus = vus;
+    new MutationObserver(() => {
+      const seance = document.querySelector('[aria-label="Quitter la séance"]') !== null;
+      if (seance) fenetre.seanceMontree = true;
+      if (seulementEnSeance && !seance) return;
+      for (const e of document.querySelectorAll<HTMLElement>('main h1, main b, main li, main figcaption, main [role="img"]')) {
+        for (const ligne of (e.getAttribute('aria-label') ?? e.innerText ?? '').split('\n')) vus.add(ligne.trim());
+      }
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  }, enSeance);
+}
+const montres = async (page: Page) =>
+  fiches(await page.evaluate(() => [...(window as unknown as { vus: Set<string> }).vus]));
+const seanceMontree = (page: Page) =>
+  page.evaluate(() => (window as unknown as { seanceMontree?: boolean }).seanceMontree === true);
+
+/** De retour sur « Aujourd'hui » : la nouvelle séance, jouée jusqu'au bout. */
+async function nouvelleSeance(page: Page) {
+  const programme = await auProgramme(page);
+  expect(programme.length).toBeGreaterThan(0);
+  await figer(page, `${DATE}T09:30:00`);
+  await commencer(page);
+  return { programme, jouee: fiches(await passerTout(page)) };
+}
+
 test('B1 · zone déclarée dans un second onglet : « Commencer » de l’onglet resté ouvert la respecte', async ({ page, context }) => {
+  await surveiller(page, true);
   await ouvrir(page);
   expect(chargeant(await auProgramme(page), ZONE).length).toBeGreaterThan(0);
 
@@ -59,10 +96,15 @@ test('B1 · zone déclarée dans un second onglet : « Commencer » de l’ongle
 
   await page.bringToFront();
   await figer(page);
-  await commencer(page);
+  await bouton(page, 'Commencer').click();
+  await expect(page.getByText(ECARTEE)).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(GARDEE);
   await preuve(page, 'B1-seance-apres-zone-declaree');
-  const vus = await passerTout(page);
-  expect(chargeant(fiches(vus), ZONE), `zone « ${ZONE} » déclarée, pourtant proposée pendant la séance`).toEqual([]);
+  expect(await seanceMontree(page), 'l’écran de séance ne doit pas s’ouvrir').toBe(false);
+  const { programme, jouee } = await nouvelleSeance(page);
+  expect(chargeant(programme, ZONE)).toEqual([]);
+  expect(chargeant(jouee, ZONE)).toEqual([]);
+  expect(chargeant(await montres(page), ZONE), 'exercice interdit montré en séance').toEqual([]);
 });
 
 /** Démarre la séance, va jusqu'à un effort qui charge la zone, et rend son nom. */
@@ -78,26 +120,37 @@ async function jusquALaZone(page: Page, zone: ZoneSensible) {
 }
 
 test('B1 · zone déclarée ailleurs pendant la séance, puis rechargement : la reprise la respecte', async ({ page, context }) => {
+  await surveiller(page);
   await ouvrir(page);
-  const nom = await jusquALaZone(page, ZONE);
+  await jusquALaZone(page, ZONE);
+  // Témoin : la surveillance voit bien l'exercice tant qu'il est permis.
+  expect(chargeant(await montres(page), ZONE).length).toBeGreaterThan(0);
 
   const reglages = await context.newPage();
   await declarerZone(reglages, ZONE);
   await reglages.close();
 
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  if (await bouton(page, 'Reprendre').isVisible()) await bouton(page, 'Reprendre').click();
+  await expect(page.getByText(ECARTEE)).toBeVisible();
+  await expect(page.getByText(GARDEE)).toBeVisible();
   await preuve(page, 'B1-reprise-apres-rechargement');
-  await expect(page.getByRole('heading', { level: 1 }), `« ${nom} » charge la zone déclarée`).not.toHaveText(nom);
+  await expect(bouton(page, 'Reprendre la séance')).toBeHidden();
+  expect(await lire(page, 'seances')).toHaveLength(1);
+  const { programme, jouee } = await nouvelleSeance(page);
+  expect(chargeant(programme, ZONE)).toEqual([]);
+  expect(chargeant(jouee, ZONE)).toEqual([]);
+  expect(chargeant(await montres(page), ZONE), 'exercice interdit montré après le rechargement').toEqual([]);
 });
 
 test('B1 · avis médical devenu « conseillé » ailleurs, puis rechargement en séance : R5 s’applique', async ({ page, context }) => {
   const profil: Profil = { ...PROFIL, niveau: 2, sansSaut: false, objectif: 'cardio' };
+  const exclu = (e: Exercice) => e.niveau > 1 || e.impact === 'saut';
+  await surveiller(page);
   await ouvrir(page, '/', [], profil);
   await figer(page);
   await commencer(page);
   await toucher(page, 'Passer');
+  await page.clock.runFor(2000);
 
   const reglages = await context.newPage();
   await reglages.goto('/reglages/securite?avis=');
@@ -106,9 +159,12 @@ test('B1 · avis médical devenu « conseillé » ailleurs, puis rechargement en
   await reglages.close();
 
   await page.reload();
-  await expect(bouton(page, 'Quitter la séance').or(bouton(page, 'Commencer'))).toBeVisible();
-  const vus = fiches(await passerTout(page));
-  expect(vus.filter((e) => e.niveau > 1 || e.impact === 'saut').map((e) => e.nom)).toEqual([]);
+  await expect(page.getByText(ECARTEE)).toBeVisible();
+  await expect(bouton(page, 'Reprendre la séance')).toBeHidden();
+  const { programme, jouee } = await nouvelleSeance(page);
+  expect(programme.filter(exclu).map((e) => e.nom)).toEqual([]);
+  expect(jouee.filter(exclu).map((e) => e.nom)).toEqual([]);
+  expect((await montres(page)).filter(exclu).map((e) => e.nom), 'exercice interdit montré').toEqual([]);
 });
 
 for (const [nom, changement, interdit] of [
@@ -119,7 +175,7 @@ for (const [nom, changement, interdit] of [
   test(`séance interrompue puis ${nom} : elle n’est pas proposée telle quelle`, async ({ page }) => {
     const profil: Profil = { ...PROFIL, niveau: 2 };
     const etat: EtatLecteur = {
-      ...creerLecteur(seancePrevue(profil)), statut: 'pause', dernierTicMs: 0, actifMs: 20_000,
+      ...creerLecteur(seancePrevue(profil)), statut: 'pause', dernierTicMs: RECENT, actifMs: 20_000,
     };
     await ouvrir(page, '/', [['enCours', { cle: 'courant', valeur: etat }]], profil);
     await titre(page, 'On reprend ?');

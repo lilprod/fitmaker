@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { EtatLecteur } from '../src/contrats';
 import { creerLecteur } from '../src/moteur';
 import {
-  DATE, bouton, commencer, faite, figer, installerHorloge, ligneSeance, onglet, ouvrir, seancePrevue, titre, toucher,
+  DATE, RECENT, bouton, commencer, faite, figer, installerHorloge, ligneSeance, onglet, ouvrir, seancePrevue, titre, toucher,
 } from './aide';
 
 const REGLAGES = [
@@ -51,7 +51,7 @@ const ECRANS: Record<string, (page: Page) => Promise<void>> = {
     await bouton(page, 'Changer la durée').click();
   },
   reprise: async (page) => {
-    const etat: EtatLecteur = { ...creerLecteur(seancePrevue()), statut: 'pause', dernierTicMs: 0, actifMs: 20_000 };
+    const etat: EtatLecteur = { ...creerLecteur(seancePrevue()), statut: 'pause', dernierTicMs: RECENT, actifMs: 20_000 };
     await ouvrir(page, '/', [['enCours', { cle: 'courant', valeur: etat }]]);
     await titre(page, 'On reprend ?');
   },

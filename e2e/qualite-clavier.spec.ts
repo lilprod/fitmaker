@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { EtatLecteur } from '../src/contrats';
 import { creerLecteur } from '../src/moteur';
-import { bouton, commencer, figer, installerHorloge, onglet, ouvrir, seancePrevue, titre, toucher } from './aide';
+import { RECENT, bouton, commencer, figer, installerHorloge, onglet, ouvrir, seancePrevue, titre, toucher } from './aide';
 
 /** Tabule jusqu'à la commande nommée, puis l'actionne. */
 async function auClavier(page: Page, nom: RegExp, touche = 'Enter') {
@@ -90,15 +90,16 @@ test('mouvement réduit : aucun dessin ne bouge, en séance comme sur les fiches
   await immobile();
 });
 
-test('m · reprise avec un seul exercice fait : le lecteur d’écran n’entend pas « 1 exercices faits »', async ({ page }) => {
-  const seance = seancePrevue();
-  const index = seance.etapes.findIndex((e) => e.type === 'exercice') + 1;
-  const etat: EtatLecteur = {
-    ...creerLecteur(seance), statut: 'pause', dernierTicMs: 0, actifMs: 30_000, indexEtape: index,
-    resultats: [{ indexEtape: index - 1, resultat: 'faite' }],
-  };
-  await ouvrir(page, '/', [['enCours', { cle: 'courant', valeur: etat }]]);
-  await titre(page, 'On reprend ?');
-  await expect(page.locator('main')).toContainText('faits sur', { useInnerText: false });
-  await expect(page.locator('main')).not.toContainText(/(?<!\d)1 exercices faits/, { useInnerText: false });
-});
+for (const [faits, attendu] of [[1, '1 exercice fait sur'], [2, '2 exercices faits sur']] as const) {
+  test(`m · reprise, lecteur d’écran : « ${attendu} »`, async ({ page }) => {
+    const seance = seancePrevue();
+    const rangs = seance.etapes.flatMap((e, i) => (e.type === 'exercice' ? [i] : []));
+    const etat: EtatLecteur = {
+      ...creerLecteur(seance), statut: 'pause', dernierTicMs: RECENT, actifMs: 30_000, indexEtape: rangs[faits]!,
+      resultats: rangs.slice(0, faits).map((indexEtape) => ({ indexEtape, resultat: 'faite' as const })),
+    };
+    await ouvrir(page, '/', [['enCours', { cle: 'courant', valeur: etat }]]);
+    await titre(page, 'On reprend ?');
+    await expect(page.locator('main')).toContainText(`${attendu} 12`, { useInnerText: false });
+  });
+}

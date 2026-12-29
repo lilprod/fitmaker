@@ -10,7 +10,6 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
 
-const sansEcranVide = async (page: Page) => expect(page.locator('#racine')).not.toBeEmpty();
 
 test('stockage refusé par le navigateur : un message clair, pas d’écran blanc', async ({ page }) => {
   await page.addInitScript(() => {
@@ -115,12 +114,23 @@ test('effacement raté : rien n’est perdu et c’est dit', async ({ page }) =>
   expect(await lire(page, 'seances')).toHaveLength(1);
 });
 
-test('m · réseau coupé au premier lancement avant l’application : un message, pas un écran vide', async ({ page }) => {
-  await page.route('**/assets/*.js', (route) => route.abort('internetdisconnected'));
-  await page.goto('/');
-  await preuve(page, 'm-premier-lancement-reseau-coupe');
-  await sansEcranVide(page);
-});
+for (const [nom, motif] of [['le script de l’application', '**/assets/*.js'], ['tous les scripts', '**/*.js']] as const) {
+  test(`m · réseau coupé au premier lancement (${nom}) : un message et « Réessayer » qui ouvre l’application`, async ({ page }) => {
+    await page.route(motif, (route) => route.abort('internetdisconnected'));
+    await page.goto('/');
+    await preuve(page, `m8-reseau-coupe-${motif.includes('assets') ? 'script' : 'tous-les-scripts'}`);
+    await expect(page.getByRole('heading', { name: 'FitMaker ne s’est pas chargé' })).toBeVisible();
+    await expect(page.getByText('Vérifie ta connexion, puis réessaie.')).toBeVisible();
+    const reessayer = page.getByRole('link', { name: 'Réessayer' });
+    await expect(reessayer).toBeVisible();
+    expect((await reessayer.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    // Le réseau revient.
+    await page.unroute(motif);
+    await reessayer.click();
+    await expect(page.getByText('Question 1 sur 8')).toBeVisible();
+    await expect(page.locator('#secours')).toBeHidden();
+  });
+}
 
 test('hors ligne dès la fin de la première visite : chaque écran s’ouvre, polices comprises', async ({ page, context }) => {
   await ouvrir(page, '/', [ligneSeance(faite('a', DATE), 1)]);

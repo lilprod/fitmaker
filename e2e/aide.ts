@@ -15,6 +15,9 @@ export const titre = (page: Page, nom: string | RegExp) =>
 export const onglet = (page: Page, nom: string) => page.getByRole('link', { name: nom }).click();
 export const h1 = (page: Page) => page.getByRole('heading', { level: 1 });
 
+/** À mettre dans `dernierTicMs` : « interrompue il y a cinq minutes », à l'heure de la page. */
+export const RECENT = -1;
+
 export type Magasin = 'profil' | 'preferences' | 'seances' | 'enCours';
 export type Ligne = [magasin: Magasin, valeur: unknown];
 
@@ -25,7 +28,11 @@ export async function deposer(page: Page, lignes: readonly Ligne[]) {
         const ouverture = indexedDB.open('fitmaker');
         ouverture.onsuccess = () => {
           const transaction = ouverture.result.transaction(['profil', 'preferences', 'seances', 'enCours'], 'readwrite');
-          for (const [magasin, valeur] of aEcrire) transaction.objectStore(magasin).put(valeur);
+          for (const [magasin, valeur] of aEcrire) {
+            const etat = (valeur as { valeur?: { dernierTicMs?: number } | null }).valeur;
+            if (magasin === 'enCours' && etat?.dernierTicMs === -1) etat.dernierTicMs = Date.now() - 5 * 60_000;
+            transaction.objectStore(magasin).put(valeur);
+          }
           transaction.oncomplete = () => {
             ouverture.result.close();
             resoudre();

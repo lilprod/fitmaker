@@ -77,7 +77,8 @@ test('m · séance finie dans un onglet puis quittée dans l’autre : elle rest
   await autre.bringToFront();
   await bouton(autre, 'Quitter la séance').click();
   await bouton(autre, 'Quitter').click();
-  await titre(autre, 'C’est noté');
+  // Le bilan montre la séance telle qu'elle est gardée : terminée.
+  await titre(autre, 'Séance terminée');
   await preuve(autre, 'm-seance-terminee-devenue-abandonnee');
   const [seance] = await lire<SeanceRealisee>(autre, 'seances');
   expect({ statut: seance!.statut, ressenti: seance!.ressenti }).toEqual({ statut: 'terminee', ressenti: 'bien' });
