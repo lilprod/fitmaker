@@ -140,6 +140,7 @@ describe.each(VERSIONS)('export, import et effacement, dépôt %s', (_nom, nouve
     const epoque = await depot.lireEpoque();
     const resultat = await depot.importer(corrompre(await depot.exporter()));
     expect(resultat).toMatchObject({ ok: false, raison: expect.stringMatching(raison) });
+    expect((resultat as { raison: string }).raison).not.toContain("'");
     expect(await tout(depot)).toEqual(ATTENDU);
     expect(await depot.lireEpoque()).toBe(epoque);
   });

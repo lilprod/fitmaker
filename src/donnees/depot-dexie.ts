@@ -1,6 +1,6 @@
 import Dexie, { type DexieOptions, type EntityTable } from 'dexie';
 import type { Depot, EtatLecteur, Preferences, Profil, SeanceRealisee } from '../contrats';
-import { profilSeul, seanceASauver } from './commun';
+import { fusionner, profilSeul, seanceASauver } from './commun';
 import { EPOQUE_INITIALE, nouvelleEpoque, verifierEpoque } from './epoque';
 import { traduireErreur } from './erreurs';
 import { ecrireFichier, lireFichier } from './fichier';
@@ -60,9 +60,10 @@ type TableSeances = Pick<Base['seances'], 'get' | 'put' | 'orderBy'>;
 
 /** Remplace l'entrée de même id en gardant son rang. À appeler dans une transaction. */
 async function ecrireSeance(table: TableSeances, seance: SeanceRealisee): Promise<void> {
-  const rang =
-    (await table.get(seance.id))?.rang ?? ((await table.orderBy('rang').last())?.rang ?? 0) + 1;
-  await table.put({ id: seance.id, dateLocale: seance.dateLocale, rang, valeur: seance });
+  const deja = await table.get(seance.id);
+  const rang = deja?.rang ?? ((await table.orderBy('rang').last())?.rang ?? 0) + 1;
+  const valeur = fusionner(deja?.valeur, seance);
+  await table.put({ id: valeur.id, dateLocale: valeur.dateLocale, rang, valeur });
 }
 
 async function archiver(table: TableSeances, etat: EtatLecteur): Promise<void> {

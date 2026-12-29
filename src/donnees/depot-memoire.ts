@@ -1,5 +1,5 @@
 import type { Depot, EtatLecteur, Preferences, Profil, SeanceRealisee } from '../contrats';
-import { profilSeul, seanceASauver } from './commun';
+import { fusionner, profilSeul, seanceASauver } from './commun';
 import { EPOQUE_INITIALE, nouvelleEpoque, verifierEpoque } from './epoque';
 import { ecrireFichier, lireFichier } from './fichier';
 import { preferencesCompletes } from './preferences';
@@ -43,7 +43,7 @@ export function creerDepotMemoire(): Depot {
     },
     async enregistrerSeance(seance, attendue) {
       verifierEpoque(attendue, epoque);
-      seances.set(seance.id, structuredClone(seance));
+      seances.set(seance.id, structuredClone(fusionner(seances.get(seance.id), seance)));
     },
     async lireSeanceEnCours() {
       return structuredClone(enCours);

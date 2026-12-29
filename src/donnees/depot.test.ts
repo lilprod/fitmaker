@@ -5,7 +5,7 @@ import type { Depot, EtatLecteur, Preferences, Profil, SeanceRealisee } from '..
 import { HISTORIQUE_FACTICE, PROFIL_FACTICE, SEANCE_FACTICE } from '../exemples';
 import { creerDepotDexie } from './depot-dexie';
 import { creerDepotMemoire } from './depot-memoire';
-import { ErreurDepot } from './erreurs';
+import { ErreurDepot, type CodeErreurDepot } from './erreurs';
 
 const ETAT_EN_COURS: EtatLecteur = {
   statut: 'en_cours',
@@ -214,6 +214,41 @@ describe.each(VERSIONS)('dépôt %s', (_nom, preparer) => {
     expect(await depot.lireEpoque()).not.toBe('imposee');
   });
 
+  const dos = { zone: 'dos' as const, exerciceId: 'a' };
+  const genou = { zone: 'genou' as const, exerciceId: 'b' };
+  const finie = seance('s', '2026-12-28', { statut: 'terminee', actifSecondes: 600, ressenti: 'bien', genes: [dos] });
+
+  it('une entrée terminée ne redevient pas abandonnée, ne perd ni ressenti ni gêne', async () => {
+    const ouvrir = preparer();
+    await ouvrir().enregistrerSeance(finie);
+    await ouvrir().enregistrerSeance({ ...finie, statut: 'abandonnee', actifSecondes: 30, ressenti: null, genes: [genou] });
+    expect(await ouvrir().lireHistorique()).toStrictEqual([{ ...finie, genes: [dos, genou] }]);
+  });
+
+  it('accepte un ressenti changé après coup, sans doubler ni perdre les gênes', async () => {
+    const depot = nouveau();
+    await depot.enregistrerSeance(finie);
+    await depot.enregistrerSeance({ ...finie, ressenti: 'trop_dur', genes: [genou, dos] });
+    await depot.enregistrerSeance({ ...finie, ressenti: null, genes: [] });
+    expect(await depot.lireHistorique()).toStrictEqual([{ ...finie, ressenti: 'trop_dur', genes: [dos, genou] }]);
+  });
+
+  it('passe d’abandonnée à terminée en réunissant les gênes', async () => {
+    const depot = nouveau();
+    await depot.enregistrerSeance({ ...finie, statut: 'abandonnee', actifSecondes: 30, ressenti: null });
+    await depot.enregistrerSeance({ ...finie, genes: [genou] });
+    expect(await depot.lireHistorique()).toStrictEqual([{ ...finie, genes: [dos, genou] }]);
+  });
+
+  it('garde une gêne restée dans l’état d’une séance déjà terminée dans l’historique', async () => {
+    const depot = nouveau();
+    const id = ETAT_EN_COURS.seance.id;
+    await depot.enregistrerSeance({ ...finie, id });
+    await depot.enregistrerSeanceEnCours({ ...ETAT_EN_COURS, statut: 'abandonnee', genes: [genou] });
+    await depot.enregistrerSeanceEnCours(null);
+    expect(await depot.lireHistorique()).toStrictEqual([{ ...finie, id, genes: [dos, genou] }]);
+  });
+
   it('ne partage aucune référence avec l\'appelant', async () => {
     const depot = nouveau();
     const profil = structuredClone(PROFIL_FACTICE);
@@ -236,6 +271,13 @@ describe('préférences déjà abîmées en base (Dexie)', () => {
     base.close();
     expect(await depot.lirePreferences()).toStrictEqual(attendu);
   });
+});
+
+describe('messages d’erreur', () => {
+  it.each<CodeErreurDepot>(['indisponible', 'stockage_plein', 'donnees_remplacees', 'inconnue'])(
+    '« %s » s’écrit avec l’apostrophe ’',
+    (code) => expect(new ErreurDepot(code).message).not.toContain("'"),
+  );
 });
 
 describe('pannes de stockage (Dexie)', () => {

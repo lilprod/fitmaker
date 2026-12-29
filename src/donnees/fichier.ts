@@ -123,7 +123,7 @@ export function ecrireFichier(contenu: Donnees): string {
 
 export type Lecture = { ok: true; donnees: Donnees } | { ok: false; raison: string };
 
-const refus = (raison: string): Lecture => ({ ok: false, raison: `${raison} Rien n'a été modifié.` });
+const refus = (raison: string): Lecture => ({ ok: false, raison: `${raison} Rien n’a été modifié.` });
 
 export function lireFichier(json: string): Lecture {
   if (json.length > TAILLE_MAX_IMPORT) return refus('Ce fichier est trop volumineux pour être une sauvegarde FitMaker.');
@@ -131,12 +131,12 @@ export function lireFichier(json: string): Lecture {
   try {
     brut = JSON.parse(json.replace(/^\uFEFF/, ''));
   } catch {
-    return refus("Ce fichier est illisible : il est abîmé, incomplet, ou ce n'est pas une sauvegarde FitMaker.");
+    return refus("Ce fichier est illisible : il est abîmé, incomplet, ou ce n’est pas une sauvegarde FitMaker.");
   }
   const tete = entete.safeParse(brut);
-  if (!tete.success) return refus("Ce fichier n'est pas une sauvegarde FitMaker.");
+  if (!tete.success) return refus("Ce fichier n’est pas une sauvegarde FitMaker.");
   if (tete.data.version > VERSION_FICHIER) {
-    return refus("Ce fichier vient d'une version plus récente de FitMaker. Mets l'application à jour, puis réessaie.");
+    return refus("Ce fichier vient d’une version plus récente de FitMaker. Mets l’application à jour, puis réessaie.");
   }
   const lu = donnees.safeParse(brut);
   return lu.success
