@@ -72,6 +72,7 @@ beforeEach(() => {
     configurable: true, value: { request: async () => ({ released: false, release: async () => {} }) },
   });
   // Une entrée à elle, avec le rang que tient le routeur.
+  window.history.pushState({ idx: 0 }, '');
   window.history.pushState({ idx: 1 }, '');
   depot = creerDepotMemoire();
   onFin = vi.fn<(seance: SeanceRealisee) => void>();
@@ -99,6 +100,20 @@ describe('bouton retour', () => {
       expect(bouton('J’ai mal')).toBeTruthy();
     },
   );
+
+  test('le routeur, inscrit après le lecteur, ne voit ni l’ouverture ni la fermeture', async () => {
+    const routeur = vi.fn();
+    window.addEventListener('popstate', routeur);
+    await ouvrir();
+    await appuyer('J’ai mal');
+    await appuyer('Fermer');
+    await appuyer('Quitter la séance');
+    await retour();
+    expect(routeur).not.toHaveBeenCalled();
+    await retour(); // sans fenêtre : une vraie navigation, qui lui revient
+    expect(routeur).toHaveBeenCalledTimes(1);
+    window.removeEventListener('popstate', routeur);
+  });
 
   test('zone déjà choisie : rien n’est noté', async () => {
     await ouvrir();

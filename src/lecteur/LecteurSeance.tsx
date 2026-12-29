@@ -199,6 +199,15 @@ export function LecteurSeance({
     return () => clearTimeout(attente);
   }, [affiche, enCours]);
 
+  /* ───── Bouton retour ───── */
+
+  // Avec une fenêtre ouverte, elle se ferme et la séance reste là, en pause.
+  const quandLibre = useRetourFerme(fenetre !== null && !estFinie(etat) && !remplacees, () => {
+    reprendreEnFermant.current = false;
+    agir({ type: 'pause' });
+    setFenetre(null);
+  });
+
   /* ───── Fin ───── */
 
   async function enregistrerFin() {
@@ -381,12 +390,6 @@ export function LecteurSeance({
     quitter,
   });
 
-  // Bouton retour avec une fenêtre ouverte : elle se ferme, la séance reste là, en pause.
-  const quandLibre = useRetourFerme(fenetre !== null && !finie && !remplacees, () => {
-    reprendreEnFermant.current = false;
-    agir({ type: 'pause' });
-    setFenetre(null);
-  });
   const reporter = onReporter && (() => quandLibre(onReporter));
 
   if (remplacees) return <SeanceRemplacee gene={genes.length > 0} onReporter={reporter} />;

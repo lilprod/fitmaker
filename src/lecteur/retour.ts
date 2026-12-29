@@ -3,6 +3,9 @@
  * fenêtre est ouverte, une entrée de plus est ajoutée à l'historique du navigateur : même adresse et
  * même état (le routeur y tient son rang), plus une marque. La fermer autrement retire l'entrée.
  *
+ * Ces allers-retours sont cachés au routeur : sinon l'écran de séance se relirait à chaque fenêtre
+ * fermée, comme après une navigation.
+ *
  * Chrome sur Android ne passe pas par l'historique : il envoie « cancel » à la fenêtre, comme Échap.
  * Les deux chemins appellent `surRetour`.
  */
@@ -11,6 +14,20 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 const MARQUE = 'fenetreDeSeance';
 /** Secours : sans réponse du navigateur au retrait, la suite ne doit pas rester bloquée. */
 const DELAI_MS = 1000;
+
+/** L'écran du routeur sur lequel on est : l'entrée ajoutée a le même que celle d'en dessous. */
+const ecranCourant = (): string => {
+  const etat = window.history.state as { idx?: number; key?: string } | null;
+  return `${etat?.idx}/${etat?.key}`;
+};
+
+/**
+ * Inscrit au chargement du module, donc avant le routeur : sur `window`, Chrome appelle les écouteurs
+ * dans l'ordre d'inscription, capture ou non, et seul le premier peut cacher un « popstate » aux autres.
+ * Le lecteur doit rester importé avec l'application, pas à la demande.
+ */
+let intercepter: ((e: Event) => void) | null = null;
+window.addEventListener('popstate', (e) => intercepter?.(e));
 
 const marquee = (): boolean => (window.history.state as { [MARQUE]?: boolean } | null)?.[MARQUE] === true;
 
@@ -22,6 +39,8 @@ export function useRetourFerme(ouvert: boolean, surRetour: () => void): (suite: 
   const voulu = useRef(false);
   const retrait = useRef<{ suites: (() => void)[]; secours: ReturnType<typeof setTimeout> } | null>(null);
   const echap = useRef(false);
+  /** Celui de l'entrée ajoutée : un retour qui mène ailleurs est une vraie navigation. */
+  const ecran = useRef('');
 
   function terminer() {
     const enCours = retrait.current;
@@ -35,14 +54,18 @@ export function useRetourFerme(ouvert: boolean, surRetour: () => void): (suite: 
   function ajuster() {
     if (retrait.current) return; // sa réponse relancera l'accord
     if (voulu.current && !marquee()) {
+      ecran.current = ecranCourant();
       window.history.pushState({ ...(window.history.state as object | null), [MARQUE]: true }, '');
     } else if (!voulu.current && marquee()) {
+      ecran.current = ecranCourant();
       retrait.current = { suites: [], secours: setTimeout(terminer, DELAI_MS) };
       window.history.back();
     }
   }
 
-  const auDeplacement = useEffectEvent(() => {
+  const auDeplacement = useEffectEvent((e: Event) => {
+    if (ecranCourant() !== ecran.current) return terminer(); // le routeur s'en occupe
+    e.stopImmediatePropagation();
     if (retrait.current) {
       // La fenêtre a pu être rouverte entre-temps : d'abord l'accord, puis les suites.
       const { suites, secours } = retrait.current;
@@ -66,14 +89,14 @@ export function useRetourFerme(ouvert: boolean, surRetour: () => void): (suite: 
     const touche = (e: KeyboardEvent) => {
       echap.current = e.key === 'Escape';
     };
-    const deplacement = () => auDeplacement();
+    const deplacement = (e: Event) => auDeplacement(e);
     const refus = () => auRefus();
-    window.addEventListener('popstate', deplacement);
+    intercepter = deplacement;
     // « cancel » ne remonte pas : on l'attrape à la descente, avant la fenêtre.
     window.addEventListener('cancel', refus, true);
     window.addEventListener('keydown', touche, true);
     return () => {
-      window.removeEventListener('popstate', deplacement);
+      intercepter = null;
       window.removeEventListener('cancel', refus, true);
       window.removeEventListener('keydown', touche, true);
     };

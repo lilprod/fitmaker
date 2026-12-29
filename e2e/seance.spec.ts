@@ -444,10 +444,14 @@ test('voix et vibrations : débloquées par « Commencer », muettes au compte �
   expect((await dit(page))[0]).toBe(`${chrono.nom}.`);
   expect(await dit(page)).not.toContain(chrono.consignes[0]);
 
-  // Jusqu'à 3 s de la fin de l'exercice : la voix est coupée, rien de nouveau n'est dit.
+  // Les consignes suivantes sont dites à mesure qu'elles arrivent à l'écran.
   await oublier(page);
   const reste = await compte(page);
-  await page.clock.runFor((reste - 2) * 1000);
+  await page.clock.runFor((reste - 4) * 1000);
+  expect(await dit(page)).toEqual(chrono.consignes.slice(1));
+  // Jusqu'à 3 s de la fin de l'exercice : la voix est coupée, rien de nouveau n'est dit.
+  await oublier(page);
+  await page.clock.runFor(2000);
   expect((await retours(page)).coupures).toBeGreaterThan(0);
   expect(await dit(page)).toEqual([]);
   expect((await retours(page)).vibrations).toContainEqual([60]);
