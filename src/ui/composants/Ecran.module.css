@@ -44,14 +44,6 @@
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   border-top: var(--filet) solid var(--separation);
-  /* Le second appui sur « Terminer » ne change pas d'onglet. Clavier et lecteurs d'écran : rien ne change. */
-  animation: inerte var(--duree-inertie);
-}
-@keyframes inerte {
-  from,
-  to {
-    pointer-events: none;
-  }
 }
 .onglets a {
   display: flex;

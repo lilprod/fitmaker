@@ -322,7 +322,8 @@
     display: none;
   }
   .gestes {
-    padding: var(--espace-2xs) 0 var(--espace-2xs) var(--marge);
+    margin-right: calc(-1 * var(--marge));
+    padding: var(--espace-2xs) var(--marge);
   }
   /* Un message a besoin de largeur : il prend, le temps qu'il s'affiche, la place du dessin. */
   .piste:has(.texte .message) {

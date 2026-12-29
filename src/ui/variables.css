@@ -86,8 +86,6 @@
   /* Durées : brèves, et seulement en réponse à un geste. */
   --duree-breve: 120ms;
   --duree-moyenne: 220ms;
-  /* Barre d'onglets sourde aux doigts juste après son arrivée : le second appui d'un double appui. */
-  --duree-inertie: 500ms;
   --courbe: cubic-bezier(0.2, 0.8, 0.3, 1);
 
   /* Écran, encoches comprises */

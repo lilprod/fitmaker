@@ -36,7 +36,9 @@ export function EcranQuestion({ question, aide, rang, total, onRetour, pied, aLi
     if (affichee.current === question) return;
     affichee.current = question;
     vientDeChanger.current = true;
-    titre.current?.focus();
+    titre.current?.focus({ preventScroll: true });
+    // Depuis le haut : donner le focus au titre pourrait cacher le début d'un texte à lire (jsdom n'a pas scrollIntoView).
+    titre.current?.closest('header')?.scrollIntoView?.({ block: 'start' });
   }, [question]);
   // Double appui : le second geste visait la question d'avant, il ne répond pas à celle-ci.
   const filtrer = (e: MouseEvent) => {

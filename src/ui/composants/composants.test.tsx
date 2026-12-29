@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
-import { appliquerTheme, Bouton, EcranQuestion, CadreSeance, Choix, ChoixTheme, Dialogue, DialogueGene, type ProprietesCadreSeance } from '../index';
+import { appliquerTheme, Bouton, Ecran, EcranQuestion, CadreSeance, Choix, ChoixTheme, Dialogue, DialogueGene, type ProprietesCadreSeance } from '../index';
 import { SQUAT } from '../demo/animations';
 
 const rien = () => undefined;
@@ -89,6 +89,22 @@ it('EcranQuestion `aLire` : les réponses suivent le texte dans le défilement, 
   expect(screen.getByText('À lire').compareDocumentPosition(reponse)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   expect(screen.getByRole('button', { name: 'Retour' })).toBeInTheDocument();
   expect(screen.queryByText(/Question/)).toBeNull();
+});
+
+it('Ecran : le second geste d’un double appui ne touche pas l’écran suivant, le clavier si', () => {
+  const suivant = vi.fn();
+  const { rerender } = render(<Ecran key="bilan"><button type="button">Terminer</button></Ecran>);
+  fireEvent.pointerDown(screen.getByRole('button'), { pointerType: 'touch' });
+  fireEvent.click(screen.getByRole('button'), { detail: 1, clientX: 100, clientY: 600 });
+  rerender(<Ecran key="jour"><button type="button" onClick={suivant}>Commencer</button></Ecran>);
+  const bouton = screen.getByRole('button');
+  fireEvent.click(bouton, { detail: 1, clientX: 104, clientY: 603 });
+  expect(suivant).not.toHaveBeenCalled();
+  fireEvent.click(bouton, { detail: 0 });
+  expect(suivant).toHaveBeenCalledTimes(1);
+  // Ailleurs sur l'écran : un vrai geste.
+  fireEvent.click(bouton, { detail: 1, clientX: 104, clientY: 300 });
+  expect(suivant).toHaveBeenCalledTimes(2);
 });
 
 it('EcranQuestion : un double appui ne valide pas aussi la question suivante', async () => {

@@ -17,8 +17,8 @@ Pour tout voir : `npm run dev`, puis `/src/ui/demo.html`. Une maquette seule : `
 ## Composants
 | Composant | Usage |
 |---|---|
-| `Ecran` | Cadre de tout écran hors séance. `pied` : action fixe en bas. `onglets` : écrans de premier niveau. Dès 900 px, `colonnes` : deux colonnes qui défilent seules (P2, fiche, P6) ; `"panneau"` : filtres étroits à gauche (P5) ; `"ensemble"` : un titre, puis deux blocs qui défilent ensemble (P7). |
-| `Onglets` | Aujourd'hui, Exercices, Suivi, Réglages, toujours dans cet ordre. En bas ; sur le côté en paysage et dès 900 px. `onNaviguer(onglet, e)` : `e.preventDefault()` puis routeur. Sourde aux doigts pendant `--duree-inertie` à son arrivée (double appui) ; le clavier n'attend pas. |
+| `Ecran` | Cadre de tout écran hors séance. `pied` : action fixe en bas. `onglets` : écrans de premier niveau. Dès 900 px, `colonnes` : deux colonnes qui défilent seules (P2, fiche, P6) ; `"panneau"` : filtres étroits à gauche (P5) ; `"ensemble"` : un titre, puis deux blocs qui défilent ensemble (P7). Le second geste d'un double appui sur l'écran d'avant est ignoré ; le clavier ne l'est jamais. |
+| `Onglets` | Aujourd'hui, Exercices, Suivi, Réglages, toujours dans cet ordre. En bas ; sur le côté en paysage et dès 900 px. `onNaviguer(onglet, e)` : `e.preventDefault()` puis routeur. |
 | `Terrain` | Scène colorée de P2 et P4 : titre, animation, `valeur`, `unite`, `details`, puis les actions. `ActionsSecondaires` aligne les liens. |
 | `Bouton`, `BoutonIcone` | `principal`, `secondaire`, `lien` ; `icone` ; `occupe` pendant un enregistrement (garde le focus, ne répond plus). Icône seule : `libelle` obligatoire. |
 | `Choix` | Une réponse : l'appui répond, sans bouton « Continuer ». `multiple` : cases à cocher et bouton dans `pied`. `disposition` : `liste`, `grille`, `ligne` (2 ou 3 mots), `chiffres`. |
