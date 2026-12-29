@@ -71,7 +71,7 @@ describe('parcours', () => {
   test('une erreur de stockage est affichée, sans repli', async () => {
     const depot = { ...creerDepotMemoire(), lireProfil: () => Promise.reject(new ErreurDepot('indisponible')) };
     ouvrir(depot);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Impossible d\'accéder au stockage');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Impossible d’accéder au stockage');
   });
 
   test('une séance interrompue est proposée, puis abandonnée à la demande', async () => {
