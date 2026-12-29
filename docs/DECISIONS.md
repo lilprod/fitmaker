@@ -28,3 +28,6 @@
 | 2026-12-28 | Épaule, dos et genou (ou hanche, ou cheville) sensibles à la fois : l'application refuse et l'explique | Trop peu d'exercices honnêtement sans risque ; à voir avec le professionnel qui relira le catalogue |
 | 2026-12-28 | « Trop dur » : 15 % de volume en moins ; niveau proposé après 4 « trop facile » ou 2 « trop dur » | Chiffres choisis par prudence, à faire valider par le professionnel |
 | 2026-12-28 | Mise à jour automatique : la nouvelle version sert à l'ouverture suivante, sans recharger la page ouverte | En mode « prompt » elle attendait un accord que rien ne demandait ; une séance ne doit pas être coupée |
+| 2026-12-29 | `Depot.lireEpoque` : une séance ouverte avant un effacement ou un import ne peut plus rien écrire | Deux fenêtres : les données effacées revenaient (qualité M1) |
+| 2026-12-29 | Une séance interrompue depuis plus d'une heure ne se reprend plus ; ce qui est fait reste dans le suivi | Reprendre à froid en plein effort contredit R6 (qualité M4) ; durée choisie par prudence, à faire valider par le professionnel |
+| 2026-12-29 | L'écran de séance revérifie la séance avec le profil actuel, à l'ouverture et au retour sur la fenêtre | Une zone déclarée dans une autre fenêtre était ignorée (qualité B1) |

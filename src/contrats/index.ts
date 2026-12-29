@@ -284,11 +284,21 @@ export interface Depot {
   enregistrerPreferences(preferences: Preferences): Promise<void>;
   /** De la plus ancienne à la plus récente. */
   lireHistorique(): Promise<readonly SeanceRealisee[]>;
-  /** Remplace l'entrée de même id : sert aussi à ajouter le ressenti après coup. */
-  enregistrerSeance(seance: SeanceRealisee): Promise<void>;
+  /**
+   * Change à chaque « Tout effacer » et à chaque import réussi, dans la même transaction. Une séance ou
+   * un bilan ouverts avant gardent l'ancienne valeur : leurs écritures sont alors refusées.
+   */
+  lireEpoque(): Promise<string>;
+  /**
+   * Remplace l'entrée de même id : sert aussi à ajouter le ressenti après coup. Une entrée « terminée »
+   * ne redevient jamais « abandonnée », ne perd ni ressenti ni gêne.
+   * Avec `epoque`, lève `ErreurDepot` de code `donnees_remplacees` et n'écrit rien si elle a changé.
+   */
+  enregistrerSeance(seance: SeanceRealisee, epoque?: string): Promise<void>;
   /** Séance interrompue (appel, fermeture), à proposer au retour. */
   lireSeanceEnCours(): Promise<EtatLecteur | null>;
-  enregistrerSeanceEnCours(etat: EtatLecteur | null): Promise<void>;
+  /** `epoque` : comme pour `enregistrerSeance`. */
+  enregistrerSeanceEnCours(etat: EtatLecteur | null, epoque?: string): Promise<void>;
   exporter(): Promise<string>;
   /** Tout ou rien : un fichier invalide ne modifie rien. */
   importer(json: string): Promise<{ ok: true; seances: number } | { ok: false; raison: string }>;
@@ -306,12 +316,17 @@ export interface ProprietesLecteurSeance {
   /** Entrée qui a servi à générer la séance : catalogue, profil, historique. */
   entree: EntreeGenerateur;
   depot: Depot;
+  /** Lue avec le profil, avant l'ouverture : à passer à chaque écriture de la séance. */
+  epoque?: string;
   preferences: Preferences;
   /** Son coupé ou remis depuis la séance : à enregistrer par l'appelant. */
   onPreferences: (preferences: Preferences) => void;
   /** Appelé une fois, après l'enregistrement dans l'historique. `ressenti` vaut null : l'écran de fin le demande. */
   onFin: (seance: SeanceRealisee) => void;
-  /** Séance finie mais non enregistrée, mise de côté : retour à l'accueil sans écran de fin. */
+  /**
+   * Retour à l'accueil sans écran de fin : séance finie mais non enregistrée, mise de côté, ou données
+   * effacées ou remplacées dans une autre fenêtre.
+   */
   onReporter?: () => void;
 }
 

@@ -12,3 +12,18 @@
     /* Stockage bloqué : thème par défaut. */
   }
 })();
+
+/* Le script de l'application ne se charge pas : sans ce message, l'écran resterait vide. */
+window.addEventListener(
+  'error',
+  function (e) {
+    if (!e.target || e.target.tagName !== 'SCRIPT') return;
+    var montrer = function () {
+      var secours = document.getElementById('secours');
+      if (secours) secours.hidden = false;
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montrer);
+    else montrer();
+  },
+  true,
+);

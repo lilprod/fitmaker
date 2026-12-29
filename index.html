@@ -12,6 +12,12 @@
   </head>
   <body>
     <div id="racine"></div>
+    <!-- Montré par theme.js si l'application n'a pas pu se charger (réseau coupé au premier lancement). -->
+    <div id="secours" role="alert" hidden>
+      <h1>FitMaker ne s’est pas chargé</h1>
+      <p>Vérifie ta connexion, puis réessaie. Après une première visite complète, l’application s’ouvre même sans réseau.</p>
+      <a href="/">Réessayer</a>
+    </div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>
