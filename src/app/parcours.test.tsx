@@ -47,7 +47,7 @@ const realisee = (ajout: Partial<SeanceRealisee> = {}): SeanceRealisee => {
 };
 
 const etat = (ajout: Partial<EtatLecteur>): EtatLecteur => ({
-  ...creerLecteur(seanceDuJour()), statut: 'pause', actifMs: 30_000, ...ajout,
+  ...creerLecteur(seanceDuJour()), statut: 'pause', actifMs: 30_000, dernierTicMs: Date.now(), ...ajout,
 });
 
 const titre = (nom: string | RegExp) => screen.findByRole('heading', { level: 1, name: nom });
@@ -238,7 +238,8 @@ describe('réglages', () => {
     const { personne } = ouvrir(depot, '/reglages/securite');
     await personne.click(await bouton('Oui, au moins une'));
     await personne.click(await bouton('Garder des séances douces'));
-    expect(await titre('Réglages')).toBeInTheDocument();
+    // Le titre seul est aussi celui du chargement : on attend les réglages eux-mêmes.
+    expect(await bouton(/^Informations de santé/)).toBeInTheDocument();
     expect(await depot.lireProfil()).toEqual({ ...PROFIL_FACTICE, avisMedical: 'conseille' });
   });
 });

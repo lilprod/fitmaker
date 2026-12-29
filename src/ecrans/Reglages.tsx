@@ -69,7 +69,10 @@ function Contenu({ profil, historique, recharger }: Proprietes) {
 
   const enregistrer = async (changement: Partial<Profil>) => {
     try {
-      await depot.enregistrerProfil({ ...profil, ...changement });
+      // Fusionné avec le profil actuel : une autre fenêtre a pu le changer, ou tout effacer.
+      const actuel = await depot.lireProfil();
+      if (!actuel) return recharger();
+      await depot.enregistrerProfil({ ...actuel, ...changement });
       // Une durée choisie pour la journée céderait sinon devant la nouvelle.
       if (changement.minutesParSeance) retenir({ minutes: null });
       setErreur(null);
@@ -403,6 +406,7 @@ function Donnees({ seances, recharger }: { seances: number; recharger: () => voi
           icone="effacer"
           onClick={() => {
             setErreurEffacer(null);
+            setErreurExport(null);
             setParametres({ regler: 'effacer' });
           }}
         >
@@ -414,6 +418,7 @@ function Donnees({ seances, recharger }: { seances: number; recharger: () => voi
         seances={seances}
         occupe={effacement}
         erreur={erreurEffacer ?? erreurExport}
+        {...(!erreurEffacer && { titreErreur: 'La copie n’a pas été enregistrée' })}
         onAnnuler={fermer}
         onExporter={() => void exporter()}
         onEffacer={() => void effacer()}

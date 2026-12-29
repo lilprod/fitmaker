@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import type { Profil, SeanceRealisee } from '../contrats';
-import { calculerSuivi } from '../donnees';
+import { calculerSuivi, ErreurDepot } from '../donnees';
 import { proposerNiveau } from '../moteur';
 import {
   Bouton, Chargement, Choix, Ecran, Message, NOMS_NIVEAUX, PICTO_BOUGER, PICTO_FIN, PropositionNiveau, Section,
@@ -10,7 +10,7 @@ import {
 import { messageErreur, useApplication } from './application';
 import { EcranErreur } from './EcranErreur';
 import { useAujourdhui, useLecture } from './lecture';
-import { useRetour } from './navigation';
+import { useOnglet, useRetour } from './navigation';
 import { usePersistance } from './persistance';
 import { niveauProposePour, retenir } from './seanceDuJour';
 
@@ -31,8 +31,10 @@ export function Fin() {
   const { depot } = useApplication();
   const { id } = useParams();
   const lire = useCallback(async () => {
+    // Lue en premier : un effacement ou un import ultérieur fera refuser les écritures.
+    const epoque = await depot.lireEpoque();
     const [profil, historique] = await Promise.all([depot.lireProfil(), depot.lireHistorique()]);
-    return { profil, historique };
+    return { epoque, profil, historique };
   }, [depot]);
   const { lecture, recharger } = useLecture(lire);
 
@@ -46,24 +48,25 @@ export function Fin() {
       </Ecran>
     );
   }
-  const { profil, historique } = lecture.donnees;
+  const { epoque, profil, historique } = lecture.donnees;
   const realisee = historique.find((s) => s.id === id);
   if (!profil || !realisee) return <Navigate to="/" replace />;
-  return <Bilan profil={profil} historique={historique} realisee={realisee} />;
+  return <Bilan epoque={epoque} profil={profil} historique={historique} realisee={realisee} />;
 }
 
 function Bilan({
-  profil, historique, realisee,
-}: { profil: Profil; historique: readonly SeanceRealisee[]; realisee: SeanceRealisee }) {
+  epoque, profil, historique, realisee,
+}: { epoque: string; profil: Profil; historique: readonly SeanceRealisee[]; realisee: SeanceRealisee }) {
   const { depot } = useApplication();
   const retour = useRetour();
+  const allerOnglet = useOnglet();
   const [ressenti, setRessenti] = useState(realisee.ressenti);
   const [enregistre, setEnregistre] = useState(realisee.ressenti);
   const [erreur, setErreur] = useState<string | null>(null);
 
   usePersistance(historique);
-  const aujourdhui = useAujourdhui();
-  const { semaine } = calculerSuivi(historique, profil, aujourdhui);
+  // La semaine de la séance, même finie après minuit un dimanche.
+  const { semaine } = calculerSuivi(historique, profil, realisee.dateLocale);
   const arretee = realisee.statut === 'abandonnee';
   const exercices = new Set(
     realisee.resultats.flatMap(({ indexEtape, resultat }) => {
@@ -79,11 +82,13 @@ function Bilan({
   const donner = async (choix: NonNullable<SeanceRealisee['ressenti']>) => {
     setRessenti(choix);
     try {
-      await depot.enregistrerSeance({ ...realisee, ressenti: choix });
+      await depot.enregistrerSeance({ ...realisee, ressenti: choix }, epoque);
       setErreur(null);
       setEnregistre(choix);
     } catch (e) {
-      setErreur(messageErreur(e));
+      // Données effacées ou remplacées ailleurs : ce bilan n'existe plus.
+      if (e instanceof ErreurDepot && e.code === 'donnees_remplacees') allerOnglet('/');
+      else setErreur(messageErreur(e));
     }
   };
 
@@ -101,7 +106,9 @@ function Bilan({
         sousTitre={
           arretee
             ? 'S’arrêter quand il faut, c’est bien s’écouter.'
-            : `Bien joué. ${semaine.seances} ${semaine.seances > 1 ? 'séances' : 'séance'} sur ${semaine.objectif} cette semaine.`
+            : exercices === 0
+              ? 'Aucun exercice fait cette fois. Tu pourras revenir quand tu voudras.'
+              : `Bien joué. ${semaine.seances} ${semaine.seances > 1 ? 'séances' : 'séance'} sur ${semaine.objectif} cette semaine.`
         }
         animation={arretee ? PICTO_BOUGER : PICTO_FIN}
         valeur={valeur}
@@ -139,6 +146,7 @@ function Bilan({
         {/* Sur la dernière séance seulement : revenir à un ancien bilan ne rouvre rien. */}
         {enregistre && !erreur && historique.at(-1)?.id === realisee.id && (
           <Niveau
+            epoque={epoque}
             seanceId={realisee.id}
             profil={profil}
             historique={historique.map((s) => (s.id === realisee.id ? { ...s, ressenti: enregistre } : s))}
@@ -156,12 +164,14 @@ function Bilan({
  * Proposé une seule fois par séance, même après un rechargement ou un retour. Le niveau ne change que
  * sur « Passer au niveau… ».
  */
-function Niveau({ seanceId, profil, historique }: {
+function Niveau({ epoque, seanceId, profil, historique }: {
+  epoque: string;
   seanceId: string;
   profil: Profil;
   historique: readonly SeanceRealisee[];
 }) {
   const { depot } = useApplication();
+  const allerOnglet = useOnglet();
   const aujourdhui = useAujourdhui();
   // Lu à l'arrivée : la proposition reste à l'écran tant qu'on n'a pas répondu.
   const [dejaFaite] = useState(() => niveauProposePour() === seanceId);
@@ -189,7 +199,10 @@ function Niveau({ seanceId, profil, historique }: {
   const accepter = async () => {
     setOccupe(true);
     try {
-      await depot.enregistrerProfil({ ...profil, niveau: propose });
+      // Le profil actuel, pas celui de l'arrivée : une zone a pu être déclarée ailleurs.
+      const [courant, epoqueActuelle] = await Promise.all([depot.lireProfil(), depot.lireEpoque()]);
+      if (!courant || epoqueActuelle !== epoque) return allerOnglet('/');
+      await depot.enregistrerProfil({ ...courant, niveau: propose });
       setReponse('accepte');
     } catch (e) {
       setErreur(messageErreur(e));

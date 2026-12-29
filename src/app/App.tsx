@@ -14,10 +14,12 @@ import { Seance } from '../ecrans/Seance';
 import { Suivi } from '../ecrans/Suivi';
 import { appliquerApparence } from './apparence';
 import { Rempart } from './Rempart';
+import { useEcranOuvert } from './ecranOuvert';
 
 export function App({ depot, preferencesInitiales }: { depot: Depot; preferencesInitiales: Preferences }) {
   const [preferences, setPreferences] = useState(preferencesInitiales);
   const [erreurPreferences, setErreur] = useState<string | null>(null);
+  useEcranOuvert();
 
   const changerPreferences = useCallback(
     (nouvelles: Preferences) => {

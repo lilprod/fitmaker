@@ -37,7 +37,10 @@ export function Securite() {
   const terminer = async (avisMedical: Profil['avisMedical']) => {
     setEnvoi(true);
     try {
-      await depot.enregistrerProfil({ ...profil, avisMedical });
+      // Le profil actuel : une autre fenêtre a pu le changer, ou tout effacer.
+      const actuel = await depot.lireProfil();
+      if (!actuel) return recharger();
+      await depot.enregistrerProfil({ ...actuel, avisMedical });
       // Deux écrans à refermer après la page d'avis.
       const pas = avis ? 2 : 1;
       if (rangHistorique() >= pas) void naviguer(-pas);

@@ -44,10 +44,10 @@ export function avecSeance(
     : [...historique, entree];
 }
 
-/** Range l'état dans l'historique, puis le retire. Lève `ErreurDepot` : rien n'est alors retiré. */
-export async function ecarter(depot: Depot, etat: EtatLecteur): Promise<void> {
+/** Range l'état dans l'historique, puis le retire. Lève `ErreurDepot` : rien n'est alors retiré. `epoque` : refus si les données ont changé. */
+export async function ecarter(depot: Depot, etat: EtatLecteur, epoque?: string): Promise<void> {
   const historique = await depot.lireHistorique();
   const entree = entreeDe(etat, historique.find((s) => s.id === etat.seance.id));
-  if (entree) await depot.enregistrerSeance(entree);
-  await depot.enregistrerSeanceEnCours(null);
+  if (entree) await depot.enregistrerSeance(entree, epoque);
+  await depot.enregistrerSeanceEnCours(null, epoque);
 }

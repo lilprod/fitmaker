@@ -76,7 +76,7 @@ describe('parcours', () => {
 
   test('une séance interrompue est proposée, puis abandonnée à la demande', async () => {
     const depot = await depotAvecProfil();
-    await depot.enregistrerSeanceEnCours({ ...creerLecteur(seanceDuJour()), statut: 'pause', actifMs: 30_000 });
+    await depot.enregistrerSeanceEnCours({ ...creerLecteur(seanceDuJour()), statut: 'pause', actifMs: 30_000, dernierTicMs: Date.now() });
     const personne = ouvrir(depot);
     expect(await titre('On reprend ?')).toBeInTheDocument();
     await personne.click(screen.getByRole('button', { name: 'Commencer une autre séance' }));
@@ -90,7 +90,7 @@ describe('parcours', () => {
     // Une gêne sur un exercice absent de la suite : la séance reste proposée.
     const genes = [{ zone: 'genou', exerciceId: 'absent' }] as const;
     await depot.enregistrerSeance({ ...faite(), statut: 'abandonnee', genes });
-    await depot.enregistrerSeanceEnCours({ ...creerLecteur(seanceDuJour()), statut: 'pause', actifMs: 30_000 });
+    await depot.enregistrerSeanceEnCours({ ...creerLecteur(seanceDuJour()), statut: 'pause', actifMs: 30_000, dernierTicMs: Date.now() });
     const personne = ouvrir(depot);
     await personne.click(await screen.findByRole('button', { name: 'Commencer une autre séance' }));
     expect(await titre('Aujourd’hui')).toBeInTheDocument();

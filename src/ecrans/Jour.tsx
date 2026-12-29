@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
-import type { DateLocale, EtatLecteur, Profil, Seance, SeanceRealisee } from '../contrats';
-import { calculerSuivi } from '../donnees';
+import type { DateLocale, EtatLecteur, Profil, Seance, SeanceRealisee, ZoneSensible } from '../contrats';
+import { calculerSuivi, ErreurDepot } from '../donnees';
 import { debloquerSon } from '../lecteur';
 import { zonesExcluesParGenes } from '../moteur';
 import {
@@ -16,9 +16,10 @@ import { useAujourdhui, useLecture } from './lecture';
 import { usePersistance } from './persistance';
 import { useRetour } from './navigation';
 import { Programme } from './Programme';
+import type { Depart } from './Seance';
 import {
-  autreVariante, DUREES, dureesPossibles, garderChoix, lireChoix, proposer, repriseSure, secondesRestantes,
-  type ChoixDuJour, type Minutes,
+  autreVariante, DUREES, dureesPossibles, garderChoix, lireChoix, lireEcartSignale, motifCaduque, proposer,
+  repriseSure, secondesRestantes, signalerEcart, type ChoixDuJour, type Ecart, type Minutes,
 } from './seanceDuJour';
 import { enumerer, ficheDe, MATERIEL, MOUVEMENTS, OBJECTIFS, ZONES } from './textes';
 
@@ -33,32 +34,45 @@ const ecouter = (avertir: () => void) => {
   };
 };
 
+const donneesRemplacees = (e: unknown) => e instanceof ErreurDepot && e.code === 'donnees_remplacees';
+
 export function Jour() {
   const { depot } = useApplication();
-  const lire = useCallback(async () => {
+  const lire = useCallback(async function relire() {
+    // Lue en premier : si les données changent ensuite, les écritures seront refusées.
+    const epoque = await depot.lireEpoque();
     const [profil, historique, enCours] = await Promise.all([
       depot.lireProfil(), depot.lireHistorique(), depot.lireSeanceEnCours(),
     ]);
-    const lu = { profil, historique, enCours, echec: null as string | null, ecartee: false };
-    // Une séance finie jamais rangée, ou qui ne respecte plus les règles, n'a plus rien à faire ici.
-    const caduque = enCours !== null && profil !== null && !repriseSure(enCours, profil, historique);
-    if (!enCours || !(estFinie(enCours) || caduque)) return lu;
+    const lu = {
+      epoque, profil, historique, reprise: null as EtatLecteur | null,
+      echec: null as string | null, ecart: null as Ecart | null,
+    };
+    if (!enCours || !profil) return lu;
+    const maintenant = Date.now();
+    const reprise = repriseSure(enCours, profil, historique, maintenant);
+    if (reprise) return { ...lu, reprise };
+    // Une séance finie jamais rangée, trop ancienne ou hors des règles n'a plus rien à faire ici.
+    const finie = estFinie(enCours);
+    const motif = finie ? null : motifCaduque(enCours, profil, historique, maintenant);
     try {
-      if (estFinie(enCours)) await depot.enregistrerSeanceEnCours(null);
-      else await ecarter(depot, enCours);
+      if (finie) await depot.enregistrerSeanceEnCours(null, epoque);
+      else await ecarter(depot, enCours, epoque);
     } catch (e) {
+      if (donneesRemplacees(e)) return relire();
       // Elle reste à ranger : on le dit, et ses gênes comptent déjà.
       return { ...lu, historique: avecSeance(historique, enCours), echec: messageErreur(e) };
     }
     return {
-      profil,
+      ...lu,
       historique: await depot.lireHistorique(),
-      enCours: null,
-      echec: null,
-      ecartee: !estFinie(enCours) && enCours.actifMs > 0,
+      ecart: motif && enCours.actifMs > 0 ? { motif, gardee: true } : null,
     };
   }, [depot]);
   const { lecture, recharger } = useLecture(lire);
+  // Écart décidé par l'écran de séance : dit une fois.
+  const [signale] = useState(lireEcartSignale);
+  useEffect(() => signalerEcart(null), []);
   const aujourdhui = useAujourdhui();
 
   if (lecture.etat === 'erreur') return <EcranErreur message={lecture.message} onReessayer={recharger} />;
@@ -71,17 +85,18 @@ export function Jour() {
       </Ecran>
     );
   }
-  const { profil, historique, enCours, echec, ecartee } = lecture.donnees;
+  const { epoque, profil, historique, reprise, echec, ecart } = lecture.donnees;
   if (!profil) return <Navigate to="/bienvenue/1" replace />;
   return (
     <Contenu
       key={aujourdhui}
       aujourdhui={aujourdhui}
+      epoque={epoque}
       profil={profil}
       historique={historique}
-      enCours={enCours}
+      reprise={reprise}
       echec={echec}
-      ecartee={ecartee}
+      ecart={ecart ?? signale}
       recharger={recharger}
     />
   );
@@ -89,17 +104,21 @@ export function Jour() {
 
 interface ProprietesContenu {
   aujourdhui: DateLocale;
+  epoque: string;
   profil: Profil;
   historique: readonly SeanceRealisee[];
-  enCours: EtatLecteur | null;
+  /** Séance interrompue qui peut être reprise. */
+  reprise: EtatLecteur | null;
   /** Une séance n'a pas pu être rangée dans l'historique. */
   echec: string | null;
-  /** Une séance interrompue vient d'être mise de côté, sans qu'on la propose. */
-  ecartee: boolean;
+  /** Une séance vient d'être mise de côté, sans qu'on la propose. */
+  ecart: Ecart | null;
   recharger: () => void;
 }
 
-function Contenu({ aujourdhui, profil, historique, enCours, echec, ecartee, recharger }: ProprietesContenu) {
+function Contenu({
+  aujourdhui, epoque, profil, historique, reprise, echec, ecart, recharger,
+}: ProprietesContenu) {
   const { depot, erreurPreferences } = useApplication();
   const naviguer = useNavigate();
   const retour = useRetour();
@@ -110,7 +129,6 @@ function Contenu({ aujourdhui, profil, historique, enCours, echec, ecartee, rech
   const horsLigne = !useSyncExternalStore(ecouter, () => navigator.onLine);
 
   const { entree, resultat } = useMemo(() => proposer(profil, historique, choix), [profil, historique, choix]);
-  const reprise = useMemo(() => repriseSure(enCours, profil, historique), [enCours, profil, historique]);
   const semaine = calculerSuivi(historique, profil, aujourdhui).semaine;
   const resumeSemaine = `${semaine.seances} ${semaine.seances > 1 ? 'séances' : 'séance'} sur ${semaine.objectif} cette semaine`;
   const faite = historique.some((s) => s.dateLocale === aujourdhui && s.statut === 'terminee');
@@ -129,9 +147,10 @@ function Contenu({ aujourdhui, profil, historique, enCours, echec, ecartee, rech
     });
   const fermerDurees = () => retour('/');
 
-  const commencer = (seance: Seance, profilSeance: Profil) => {
+  const commencer = (seance: Seance, minutes: Minutes) => {
     debloquerSon(); // iOS n'autorise le son que depuis un geste.
-    void naviguer('/seance', { state: { seance, profil: profilSeance } });
+    const depart: Depart = { seance, minutes, epoque };
+    void naviguer('/seance', { state: depart });
   };
 
   const enregistrer = async (operation: () => Promise<void>) => {
@@ -140,12 +159,22 @@ function Contenu({ aujourdhui, profil, historique, enCours, echec, ecartee, rech
       setErreur(null);
       recharger();
     } catch (e) {
-      setErreur(messageErreur(e));
+      // Effacées ou importées dans une autre fenêtre : on relit, sans rien réécrire.
+      if (donneesRemplacees(e)) recharger();
+      else setErreur(messageErreur(e));
     }
   };
 
   /** La séance quittée reste dans l'historique : ses minutes et ses gênes ont bien eu lieu. */
-  const repartir = (etat: EtatLecteur) => enregistrer(() => ecarter(depot, etat));
+  const repartir = (etat: EtatLecteur) => enregistrer(() => ecarter(depot, etat, epoque));
+
+  /** Ajoute la zone au profil tel qu'il est maintenant, pas tel qu'il a été affiché. */
+  const menager = (zone: ZoneSensible) =>
+    enregistrer(async () => {
+      const [actuel, epoqueActuelle] = await Promise.all([depot.lireProfil(), depot.lireEpoque()]);
+      if (!actuel || epoqueActuelle !== epoque) return;
+      await depot.enregistrerProfil({ ...actuel, zonesSensibles: [...new Set([...actuel.zonesSensibles, zone])] });
+    });
 
   const avis: ReactNode[] = [];
   const message = erreur ?? erreurPreferences;
@@ -163,10 +192,13 @@ function Contenu({ aujourdhui, profil, historique, enCours, echec, ecartee, rech
       </Message>,
     );
   }
-  if (ecartee) {
+  if (ecart) {
     avis.push(
-      <Message key="ecartee">
-        Ta séance interrompue ne correspond plus à tes réglages. Ce que tu as fait reste dans ton suivi.
+      <Message key="ecartee" annoncer>
+        {ecart.motif === 'anciennete'
+          ? 'Ta séance interrompue date d’un moment : mieux vaut repartir avec un échauffement.'
+          : 'Ta séance a changé : l’ancienne ne correspond plus à tes réglages.'}
+        {ecart.gardee && ' Ce que tu as fait reste dans ton suivi.'}
       </Message>,
     );
   }
@@ -181,11 +213,7 @@ function Contenu({ aujourdhui, profil, historique, enCours, echec, ecartee, rech
         actions={
           <Bouton
             variante="secondaire"
-            onClick={() =>
-              void enregistrer(() =>
-                depot.enregistrerProfil({ ...profil, zonesSensibles: [...profil.zonesSensibles, zone] }),
-              )
-            }
+            onClick={() => void menager(zone)}
           >
             La ménager désormais
           </Bouton>
@@ -222,7 +250,7 @@ function Contenu({ aujourdhui, profil, historique, enCours, echec, ecartee, rech
         minutesRestantes={Math.max(1, Math.round(secondesRestantes(reprise) / 60))}
         progression={{ faits, total: exercices.length }}
         {...(reprise.seance.dateLocale === aujourdhui && { quand: 'aujourd’hui' })}
-        onReprendre={() => commencer(reprise.seance, profil)}
+        onReprendre={() => commencer(reprise.seance, profil.minutesParSeance)}
         onNouvelle={() => void repartir(reprise)}
       />,
       <Programme seance={reprise.seance} />,
@@ -330,7 +358,7 @@ function Contenu({ aujourdhui, profil, historique, enCours, echec, ecartee, rech
             materiel.length > 0 ? `Avec ${enumerer(materiel.map((m) => MATERIEL[m]))}` : 'Sans matériel',
           ]}
         >
-          <Bouton icone="lecture" onClick={() => commencer(seance, entree.profil)}>
+          <Bouton icone="lecture" onClick={() => commencer(seance, entree.profil.minutesParSeance)}>
             Commencer
           </Bouton>
           <ActionsSecondaires>

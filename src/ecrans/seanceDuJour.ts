@@ -118,34 +118,75 @@ export function dureesPossibles(
   return DUREES.filter((minutes) => proposer(profil, historique, { ...choix, minutes }).resultat.ok);
 }
 
-/**
- * Une séance interrompue n'est proposée que si elle respecte encore les règles : une zone
- * déclarée ou une gêne signalée depuis la rend caduque.
- */
-export function repriseSure(
-  etat: EtatLecteur | null, profil: Profil, historique: readonly SeanceRealisee[],
-): EtatLecteur | null {
-  if (!etat || (etat.statut !== 'en_cours' && etat.statut !== 'pause')) return null;
+/** Au-delà, reprendre reviendrait à repartir à froid en plein effort (R6). */
+export const DELAI_REPRISE_MS = 60 * 60 * 1000;
+
+/** Vrai aussi quand l'heure est trop loin dans le futur, ou inconnue. */
+export const tropAncienne = (instantMs: number | null, maintenantMs: number): boolean =>
+  instantMs === null || Math.abs(maintenantMs - instantMs) > DELAI_REPRISE_MS;
+
+/** Vrai si ce qui reste à faire, à partir de `indexEtape`, respecte les règles avec ce profil. */
+export function conforme(
+  seance: Seance, indexEtape: number, profil: Profil, historique: readonly SeanceRealisee[],
+): boolean {
   // Un exercice retiré du catalogue ne peut plus être montré.
-  if (etat.seance.etapes.some((e) => e.type === 'exercice' && !CATALOGUE.some((c) => c.id === e.exerciceId))) {
-    return null;
+  if (seance.etapes.some((e) => e.type === 'exercice' && !CATALOGUE.some((c) => c.id === e.exerciceId))) {
+    return false;
   }
+  const entree: EntreeGenerateur = {
+    profil, catalogue: CATALOGUE, historique, dateLocale: seance.dateLocale, graine: seance.graine,
+  };
+  // Une séance écourtée n'a plus que du retour au calme devant elle : second contrôle.
+  return [false, true].some((ecourtee) => verifierSeance(seance, entree, indexEtape, ecourtee).length === 0);
+}
+
+/**
+ * Les gênes notées pendant une séance ne la condamnent pas quand on y est encore : le lecteur
+ * les relit et refuse d'avancer tant qu'un exercice douloureux reste à venir.
+ */
+export const sansSesGenes = (historique: readonly SeanceRealisee[], id: string): readonly SeanceRealisee[] =>
+  historique.map((s) => (s.id === id ? { ...s, genes: [] } : s));
+
+export type MotifEcart = 'anciennete' | 'reglages';
+
+/**
+ * Pourquoi une séance interrompue ne doit plus être reprise, ou null. Une séance terminée n'a pas de
+ * motif : elle n'est simplement plus à reprendre.
+ */
+export function motifCaduque(
+  etat: EtatLecteur, profil: Profil, historique: readonly SeanceRealisee[], maintenantMs: number,
+): MotifEcart | null {
   // Le lecteur écrit une gêne dans l'historique en cours de séance, sous le même identifiant, comme
   // « abandonnée » : seule une séance terminée ne se reprend plus.
   if (historique.some((s) => s.id === etat.seance.id && s.statut === 'terminee')) return null;
-  const entree: EntreeGenerateur = {
-    profil,
-    catalogue: CATALOGUE,
-    historique,
-    dateLocale: etat.seance.dateLocale,
-    graine: etat.seance.graine,
-  };
-  // Une séance écourtée n'a plus que du retour au calme devant elle : second contrôle.
-  const sure = [false, true].some(
-    (ecourtee) => verifierSeance(etat.seance, entree, etat.indexEtape, ecourtee).length === 0,
-  );
-  return sure ? etat : null;
+  if (tropAncienne(etat.dernierTicMs, maintenantMs)) return 'anciennete';
+  return conforme(etat.seance, etat.indexEtape, profil, historique) ? null : 'reglages';
 }
+
+/**
+ * Une séance interrompue n'est proposée que si elle est récente et respecte encore les règles : une
+ * zone déclarée ou une gêne signalée depuis la rend caduque.
+ */
+export function repriseSure(
+  etat: EtatLecteur | null, profil: Profil, historique: readonly SeanceRealisee[], maintenantMs: number,
+): EtatLecteur | null {
+  if (!etat || (etat.statut !== 'en_cours' && etat.statut !== 'pause')) return null;
+  if (historique.some((s) => s.id === etat.seance.id && s.statut === 'terminee')) return null;
+  return motifCaduque(etat, profil, historique, maintenantMs) ? null : etat;
+}
+
+export interface Ecart {
+  motif: MotifEcart;
+  /** Une partie avait été faite : elle est dans le suivi. */
+  gardee: boolean;
+}
+
+/** Ce que « Aujourd'hui » doit dire à son prochain affichage. */
+let ecartSignale: Ecart | null = null;
+export const lireEcartSignale = (): Ecart | null => ecartSignale;
+export const signalerEcart = (ecart: Ecart | null): void => {
+  ecartSignale = ecart;
+};
 
 export function secondesRestantes(etat: EtatLecteur): number {
   const total = etat.seance.etapes.slice(etat.indexEtape).reduce((somme, e) => {

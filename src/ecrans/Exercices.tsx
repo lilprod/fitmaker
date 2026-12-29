@@ -8,6 +8,7 @@ import {
   type GroupeFiltre,
 } from '../ui';
 import { Barre } from './Barre';
+import { useRetour } from './navigation';
 import { nomsMateriel } from './textes';
 
 const CORPS: readonly { valeur: string; titre: string; mouvements: readonly Mouvement[] }[] = [
@@ -68,6 +69,27 @@ export function Exercices() {
   const [parametres, setParametres] = useSearchParams();
   const repere = useRef<HTMLDivElement>(null);
   const filtres = parametres.toString();
+  const retour = useRetour();
+  // La fenêtre a son entrée d'historique : le bouton retour la ferme.
+  const ouvert = parametres.has('filtrer');
+  // Choix faits dans la fenêtre : l'entrée d'avant ne les connaît pas, on les y reporte à la fermeture.
+  const choixFaits = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (ouvert) {
+      const sans = new URLSearchParams(filtres);
+      sans.delete('filtrer');
+      choixFaits.current = sans.toString();
+    } else if (choixFaits.current !== null) {
+      const voulus = choixFaits.current;
+      choixFaits.current = null;
+      if (voulus !== filtres) setParametres(new URLSearchParams(voulus), { replace: true });
+    }
+  }, [ouvert, filtres, setParametres]);
+  const ouvrirFiltres = () =>
+    setParametres((p) => {
+      p.set('filtrer', '');
+      return p;
+    });
 
   useLayoutEffect(() => {
     const zone = defilant(repere.current);
@@ -106,6 +128,9 @@ export function Exercices() {
           resultats={trouves.length}
           onChanger={changer}
           onToutRetirer={vider}
+          ouvert={ouvert}
+          onOuvrir={ouvrirFiltres}
+          onFermer={() => retour('/exercices')}
         />
       </Section>
       <Section>

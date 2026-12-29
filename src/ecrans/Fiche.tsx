@@ -16,6 +16,14 @@ const dose = (c: Cible, parCote: boolean) =>
 
 /** Pourquoi les séances ne le proposent pas, si c'est le cas. Mêmes règles que le générateur. */
 function ecarte(e: Exercice, profil: Profil, historique: readonly SeanceRealisee[], aujourdhui: string) {
+  // R8 : un exercice signalé douloureux est écarté 14 jours.
+  const signale = historique.some(
+    (s) =>
+      !(Date.parse(aujourdhui) - Date.parse(s.dateLocale) > 14 * 86_400_000) && s.genes.some((g) => g.exerciceId === e.id),
+  );
+  if (signale) {
+    return 'Tu as signalé une gêne avec cet exercice : tes séances l’écartent pendant 14 jours. Si la gêne dure, parles-en à un professionnel de santé.';
+  }
   const zones = new Set([...profil.zonesSensibles, ...zonesExcluesParGenes(historique, aujourdhui)]);
   const zone = e.zonesSollicitees.find((z) => zones.has(z));
   if (zone) {
