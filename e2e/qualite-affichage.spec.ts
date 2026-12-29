@@ -103,6 +103,8 @@ const ECRANS: Record<string, (page: Page) => Promise<void>> = {
     await ouvrir(page);
     await onglet(page, 'Réglages');
     await bouton(page, /^Zones à ménager/).click();
+    // Sans cette attente, la fenêtre peut être jugée pendant qu'elle s'ouvre encore.
+    await expect(page.getByRole('dialog')).toBeVisible();
   },
   effacer: async (page) => {
     await ouvrir(page, '/reglages?regler=effacer', historique());
