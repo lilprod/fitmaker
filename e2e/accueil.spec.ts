@@ -194,7 +194,7 @@ test('bilan d’une séance terminée, puis jour de repos', async ({ page }) => 
 
 test('une séance interrompue est proposée au retour', async ({ page }) => {
   await inscrire(page);
-  const etat = { ...creerLecteur(seanceDuJour()), statut: 'pause' as const, dernierTicMs: 0, actifMs: 20_000 };
+  const etat = { ...creerLecteur(seanceDuJour()), statut: 'pause' as const, dernierTicMs: Date.parse(`${DATE}T08:59:00`), actifMs: 20_000 };
   await deposer(page, 'enCours', { cle: 'courant', valeur: etat });
   await page.reload();
   await titre(page, 'On reprend ?');

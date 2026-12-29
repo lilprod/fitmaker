@@ -206,7 +206,7 @@ const ECRANS: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
     await expect(bouton(page, 'Passer au niveau Régulier')).toBeVisible();
   }],
   ['p2-reprise', async (page) => {
-    const etat: EtatLecteur = { ...creerLecteur(seanceDuJour()), statut: 'pause', dernierTicMs: 0, actifMs: 20_000 };
+    const etat: EtatLecteur = { ...creerLecteur(seanceDuJour()), statut: 'pause', dernierTicMs: Date.parse(`${DATE}T08:59:00`), actifMs: 20_000 };
     await ouvrir(page, '/', [['enCours', { cle: 'courant', valeur: etat }]]);
     await titre(page, 'On reprend ?');
   }],

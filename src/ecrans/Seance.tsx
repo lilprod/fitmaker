@@ -98,7 +98,10 @@ async function ouvrirSeance(depot: Depot, depart: Depart): Promise<Ouvert> {
   return { retour: false, epoque, profil: actuel, reprise, historique };
 }
 
-function Ouverture({ depart }: { depart: Depart }) {
+function Ouverture({ depart: recu }: { depart: Depart }) {
+  // Retenu une fois : le routeur rend un nouvel objet à chaque entrée d'historique, fenêtres du lecteur
+  // comprises, et la séance ne doit pas être relue en cours de route.
+  const [depart] = useState(recu);
   const { depot, preferences, changerPreferences } = useApplication();
   const naviguer = useNavigate();
   const retour = useRetour();
