@@ -17,7 +17,7 @@ Version éprouvée : `c2c5e9d`, version de production construite et servie en lo
 
 ## Relancer
 
-`npx playwright test qualite` (fichiers `e2e/qualite-*.spec.ts`, outils dans `e2e/aide.ts`). `npm run e2e` échoue tant que les défauts sont ouverts : c'est voulu, aucun test n'est désactivé. `PREUVES=<dossier>` garde des captures, `CAPTURES=<dossier>` photographie chaque écran de `qualite-affichage`. Les captures citées sont dans `docs/qualite/captures/`.
+`npx playwright test qualite` (fichiers `e2e/qualite-*.spec.ts`, outils dans `e2e/aide.ts`). `npm run e2e` échoue tant que les défauts sont ouverts : c'est voulu, aucun test n'est désactivé. Dernier passage des nouveaux tests : 159 réussis, 32 échecs, tous rattachés à B1, M1 à M4 ou un mineur ; les 46 tests antérieurs passent. `PREUVES=<dossier>` garde des captures, `CAPTURES=<dossier>` photographie chaque écran de `qualite-affichage`. Les captures citées sont dans `docs/qualite/captures/`.
 
 Chaque défaut ci-dessous a été reproduit au moins deux fois.
 
