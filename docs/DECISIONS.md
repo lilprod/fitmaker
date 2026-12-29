@@ -31,3 +31,4 @@
 | 2026-12-29 | `Depot.lireEpoque` : une séance ouverte avant un effacement ou un import ne peut plus rien écrire | Deux fenêtres : les données effacées revenaient (qualité M1) |
 | 2026-12-29 | Une séance interrompue depuis plus d'une heure ne se reprend plus ; ce qui est fait reste dans le suivi | Reprendre à froid en plein effort contredit R6 (qualité M4) ; durée choisie par prudence, à faire valider par le professionnel |
 | 2026-12-29 | L'écran de séance revérifie la séance avec le profil actuel, à l'ouverture et au retour sur la fenêtre | Une zone déclarée dans une autre fenêtre était ignorée (qualité B1) |
+| 2026-12-29 | « Balancé de jambe au mur » se fait sur le côté puis en croisant, dessiné de face | De profil, un mur placé sur le côté ne peut pas être montré ; mouvement à faire valider par le professionnel |
