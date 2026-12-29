@@ -1,5 +1,6 @@
 import type { Depot, EtatLecteur, Preferences, Profil, SeanceRealisee } from '../contrats';
 import { profilSeul, seanceASauver } from './commun';
+import { EPOQUE_INITIALE, nouvelleEpoque, verifierEpoque } from './epoque';
 import { ecrireFichier, lireFichier } from './fichier';
 import { preferencesCompletes } from './preferences';
 
@@ -11,6 +12,7 @@ export function creerDepotMemoire(): Depot {
   let profil: Profil | null = null;
   let enCours: EtatLecteur | null = null;
   let preferences: Preferences | null = null;
+  let epoque = EPOQUE_INITIALE;
   // Une `Map` garde le rang du premier enregistrement quand on remplace une entrée.
   const seances = new Map<string, SeanceRealisee>();
 
@@ -36,13 +38,18 @@ export function creerDepotMemoire(): Depot {
     async lireHistorique() {
       return structuredClone(historique());
     },
-    async enregistrerSeance(seance) {
+    async lireEpoque() {
+      return epoque;
+    },
+    async enregistrerSeance(seance, attendue) {
+      verifierEpoque(attendue, epoque);
       seances.set(seance.id, structuredClone(seance));
     },
     async lireSeanceEnCours() {
       return structuredClone(enCours);
     },
-    async enregistrerSeanceEnCours(etat) {
+    async enregistrerSeanceEnCours(etat, attendue) {
+      verifierEpoque(attendue, epoque);
       const suivant = structuredClone(etat);
       if (enCours && enCours.seance.id !== suivant?.seance.id) {
         const aSauver = seanceASauver(enCours, seances.get(enCours.seance.id));
@@ -63,6 +70,7 @@ export function creerDepotMemoire(): Depot {
       if (!lu.ok) return lu;
       ({ profil, preferences, seanceEnCours: enCours } = lu.donnees);
       seances.clear();
+      epoque = nouvelleEpoque();
       for (const seance of lu.donnees.historique) seances.set(seance.id, seance);
       return { ok: true, seances: seances.size };
     },
@@ -71,6 +79,7 @@ export function creerDepotMemoire(): Depot {
       preferences = null;
       enCours = null;
       seances.clear();
+      epoque = nouvelleEpoque();
     },
   };
 }

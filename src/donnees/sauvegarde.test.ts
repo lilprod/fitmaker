@@ -137,9 +137,11 @@ describe.each(VERSIONS)('export, import et effacement, dépôt %s', (_nom, nouve
   ])('refuse un fichier %s et ne modifie rien', async (_cas, corrompre, raison) => {
     const depot = nouveau();
     await remplir(depot);
+    const epoque = await depot.lireEpoque();
     const resultat = await depot.importer(corrompre(await depot.exporter()));
     expect(resultat).toMatchObject({ ok: false, raison: expect.stringMatching(raison) });
     expect(await tout(depot)).toEqual(ATTENDU);
+    expect(await depot.lireEpoque()).toBe(epoque);
   });
 });
 
@@ -228,7 +230,7 @@ function panneSur(table: string) {
 }
 
 describe('pannes en cours d\'écriture (Dexie)', () => {
-  it.each(['profil', 'preferences', 'seances', 'enCours'])(
+  it.each(['profil', 'preferences', 'seances', 'enCours', 'technique'])(
     "un import interrompu à l'écriture de « %s » laisse la base intacte",
     async (table) => {
       const depot = dexie();
@@ -237,10 +239,12 @@ describe('pannes en cours d\'écriture (Dexie)', () => {
       await remplir(source);
       await source.enregistrerProfil({ ...PROFIL_FACTICE, niveau: 3 });
       const fichier = await source.exporter();
+      const epoque = await depot.lireEpoque();
       panneSur(table);
       await expect(depot.importer(fichier)).rejects.toMatchObject({ code: 'stockage_plein' });
       vi.restoreAllMocks();
       expect(await tout(depot)).toEqual(ATTENDU);
+      expect(await depot.lireEpoque()).toBe(epoque);
     },
   );
 
@@ -278,11 +282,12 @@ describe('migration depuis le schéma 1 (Dexie)', () => {
   const version = async (indexedDB: IDBFactory) =>
     (await indexedDB.databases()).find((b) => b.name === 'fitmaker')?.version;
 
-  it('ne perd rien et passe en version 2', async () => {
+  it('ne perd rien et passe en version 3', async () => {
     const { depot, indexedDB } = await baseVersion1(EN_COURS);
     expect(await version(indexedDB)).toBe(10);
     expect(await tout(depot)).toEqual(ATTENDU);
-    expect(await version(indexedDB)).toBe(20); // Dexie multiplie par 10.
+    expect(await version(indexedDB)).toBe(30); // Dexie multiplie par 10.
+    expect(await depot.lireEpoque()).toBe('initiale');
     const nouvelle = { ...HISTORIQUE[0]!, id: 'apres', dateLocale: HISTORIQUE.at(-1)!.dateLocale };
     await depot.enregistrerSeance(nouvelle);
     expect(await depot.lireHistorique()).toEqual([...HISTORIQUE, nouvelle]);
@@ -294,6 +299,43 @@ describe('migration depuis le schéma 1 (Dexie)', () => {
     expect(historique).toHaveLength(HISTORIQUE.length + 1);
     expect(historique).toContainEqual(expect.objectContaining({ id: INCONNUE.id, statut: 'terminee' }));
     expect(await depot.lireSeanceEnCours()).toEqual(finie());
+  });
+});
+
+describe('migration depuis le schéma 2 (Dexie)', () => {
+  it('une base sans époque marche, puis en change à l’effacement', async () => {
+    const indexedDB = new IDBFactory();
+    const base = new Dexie('fitmaker', { indexedDB, IDBKeyRange });
+    // Recopie figée du schéma 2.
+    base.version(2).stores({
+      profil: 'cle',
+      preferences: 'cle',
+      seances: 'id, rang, [dateLocale+rang]',
+      enCours: 'cle',
+    });
+    await base.table('profil').put({ cle: 'courant', valeur: PROFIL_FACTICE });
+    base.close();
+
+    const depot = creerDepotDexie({ indexedDB, IDBKeyRange });
+    const epoque = await depot.lireEpoque();
+    expect(await depot.lireProfil()).toEqual(PROFIL_FACTICE);
+    await depot.enregistrerSeance(HISTORIQUE[0]!, epoque);
+    expect(await depot.lireHistorique()).toEqual([HISTORIQUE[0]]);
+    await depot.toutEffacer();
+    expect(await depot.lireEpoque()).not.toBe(epoque);
+  });
+
+  it('l’effacement ne laisse que l’époque', async () => {
+    const indexedDB = new IDBFactory();
+    const depot = creerDepotDexie({ indexedDB, IDBKeyRange });
+    await remplir(depot);
+    await depot.toutEffacer();
+    const base = new Dexie('fitmaker', { indexedDB, IDBKeyRange });
+    await base.open();
+    const restes = await Promise.all(base.tables.map(async (t) => [t.name, await t.count()] as const));
+    expect(restes.filter(([, n]) => n > 0)).toEqual([['technique', 1]]);
+    expect(await base.table('technique').toArray()).toEqual([{ cle: 'courant', valeur: await depot.lireEpoque() }]);
+    base.close();
   });
 });
 

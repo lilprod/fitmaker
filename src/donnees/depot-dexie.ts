@@ -1,6 +1,7 @@
 import Dexie, { type DexieOptions, type EntityTable } from 'dexie';
 import type { Depot, EtatLecteur, Preferences, Profil, SeanceRealisee } from '../contrats';
 import { profilSeul, seanceASauver } from './commun';
+import { EPOQUE_INITIALE, nouvelleEpoque, verifierEpoque } from './epoque';
 import { traduireErreur } from './erreurs';
 import { ecrireFichier, lireFichier } from './fichier';
 import { preferencesCompletes } from './preferences';
@@ -26,6 +27,8 @@ type Base = Dexie & {
   preferences: EntityTable<LigneUnique<Preferences>, 'cle'>;
   seances: EntityTable<LigneSeance, 'id'>;
   enCours: EntityTable<LigneUnique<EtatLecteur>, 'cle'>;
+  /** Valeurs sans rien de personnel : elles survivent à « Tout effacer ». */
+  technique: EntityTable<LigneUnique<string>, 'cle'>;
 };
 
 export interface OptionsDepotDexie extends Pick<DexieOptions, 'indexedDB' | 'IDBKeyRange'> {
@@ -48,6 +51,8 @@ function ouvrirBase({ nom = 'fitmaker', ...options }: OptionsDepotDexie): Base {
       const enCours = (await tx.table('enCours').get(CLE)) as LigneUnique<EtatLecteur> | undefined;
       if (enCours) await archiver(tx.table('seances'), enCours.valeur);
     });
+  // Version 3 : l’époque. Sa table est vide au départ, ce qui vaut `EPOQUE_INITIALE`.
+  base.version(3).stores({ technique: 'cle' });
   return base;
 }
 
@@ -81,6 +86,9 @@ export function creerDepotDexie(options: OptionsDepotDexie = {}): Depot {
   const historique = async () =>
     (await base.seances.orderBy('[dateLocale+rang]').toArray()).map((ligne) => ligne.valeur);
   const vider = () => Promise.all(tables.map((table) => table.clear()));
+  const epoque = async () => (await base.technique.get(CLE))?.valeur ?? EPOQUE_INITIALE;
+  /** À appeler dans la transaction qui efface ou remplace les données. */
+  const changerEpoque = () => base.technique.put({ cle: CLE, valeur: nouvelleEpoque() });
 
   return {
     lireProfil: () => proteger(async () => (await base.profil.get(CLE))?.valeur ?? null),
@@ -95,13 +103,20 @@ export function creerDepotDexie(options: OptionsDepotDexie = {}): Depot {
         await base.preferences.put({ cle: CLE, valeur: preferencesCompletes(preferences) });
       }),
     lireHistorique: () => proteger(historique),
-    enregistrerSeance: (seance) =>
-      proteger(() => base.transaction('rw', base.seances, () => ecrireSeance(base.seances, seance))),
+    lireEpoque: () => proteger(epoque),
+    enregistrerSeance: (seance, attendue) =>
+      proteger(() =>
+        base.transaction('rw', base.seances, base.technique, async () => {
+          verifierEpoque(attendue, await epoque());
+          await ecrireSeance(base.seances, seance);
+        }),
+      ),
     lireSeanceEnCours: () => proteger(async () => (await base.enCours.get(CLE))?.valeur ?? null),
-    enregistrerSeanceEnCours: (etat) =>
+    enregistrerSeanceEnCours: (etat, attendue) =>
       proteger(() =>
         // Une seule transaction : si la séance finie ne peut pas être écrite, elle reste « en cours ».
-        base.transaction('rw', base.enCours, base.seances, async () => {
+        base.transaction('rw', base.enCours, base.seances, base.technique, async () => {
+          verifierEpoque(attendue, await epoque());
           const ancien = (await base.enCours.get(CLE))?.valeur;
           if (ancien && ancien.seance.id !== etat?.seance.id) await archiver(base.seances, ancien);
           if (etat === null) await base.enCours.delete(CLE);
@@ -127,8 +142,9 @@ export function creerDepotDexie(options: OptionsDepotDexie = {}): Depot {
       if (!lu.ok) return lu;
       const { profil, preferences, historique: seances, seanceEnCours } = lu.donnees;
       await proteger(() =>
-        base.transaction('rw', tables, async () => {
+        base.transaction('rw', [...tables, base.technique], async () => {
           await vider();
+          await changerEpoque();
           if (profil) await base.profil.put({ cle: CLE, valeur: profil });
           await base.preferences.put({ cle: CLE, valeur: preferences });
           await base.seances.bulkAdd(
@@ -141,8 +157,9 @@ export function creerDepotDexie(options: OptionsDepotDexie = {}): Depot {
     },
     toutEffacer: () =>
       proteger(() =>
-        base.transaction('rw', tables, async () => {
+        base.transaction('rw', [...tables, base.technique], async () => {
           await vider();
+          await changerEpoque();
         }),
       ),
   };

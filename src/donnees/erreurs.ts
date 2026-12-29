@@ -2,12 +2,16 @@ export type CodeErreurDepot =
   /** Stockage inaccessible : navigation privée, réglage du navigateur, base fermée. */
   | 'indisponible'
   | 'stockage_plein'
+  /** Époque périmée : « Tout effacer » ou un import a eu lieu depuis. */
+  | 'donnees_remplacees'
   | 'inconnue';
 
 const MESSAGES: Record<CodeErreurDepot, string> = {
   indisponible:
     "Impossible d'accéder au stockage de ton appareil. En navigation privée, ou si le stockage est bloqué, rien ne peut être enregistré.",
   stockage_plein: "Le stockage de ton appareil est plein : rien n'a été enregistré. Libère de l'espace puis réessaie.",
+  donnees_remplacees:
+    'Tes données ont été effacées ou remplacées dans une autre fenêtre. Cette séance n’est pas enregistrée.',
   inconnue: "Une erreur de stockage est survenue : l'opération n'a pas abouti.",
 };
 

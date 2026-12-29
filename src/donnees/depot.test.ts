@@ -53,6 +53,9 @@ const ABIMEES: [string, unknown, Preferences][] = [
   ],
 ];
 
+const MESSAGE_REMPLACEES =
+  'Tes données ont été effacées ou remplacées dans une autre fenêtre. Cette séance n’est pas enregistrée.';
+
 const ids = async (depot: Depot) => (await depot.lireHistorique()).map((s) => s.id);
 
 /** `ouvrir` rend un dépôt sur le même stockage, comme après une réouverture de l'application. */
@@ -149,6 +152,66 @@ describe.each(VERSIONS)('dépôt %s', (_nom, preparer) => {
     expect(await ouvrir().lireSeanceEnCours()).toEqual(ETAT_EN_COURS);
     await ouvrir().enregistrerSeanceEnCours(null);
     expect(await ouvrir().lireSeanceEnCours()).toBeNull();
+  });
+
+  const refus = { name: 'ErreurDepot', code: 'donnees_remplacees', message: MESSAGE_REMPLACEES };
+
+  it('ne change pas d’époque lors des écritures ordinaires ni à la réouverture', async () => {
+    const ouvrir = preparer();
+    const epoque = await ouvrir().lireEpoque();
+    await ouvrir().enregistrerProfil(PROFIL_FACTICE);
+    await ouvrir().enregistrerPreferences(PREFERENCES_CHOISIES);
+    await ouvrir().enregistrerSeance(seance('a', '2026-12-28'), epoque);
+    await ouvrir().enregistrerSeanceEnCours(ETAT_EN_COURS, epoque);
+    await ouvrir().enregistrerSeanceEnCours(null, epoque);
+    await ouvrir().exporter();
+    expect(await ouvrir().lireEpoque()).toBe(epoque);
+  });
+
+  it.each<[string, (depot: Depot) => Promise<unknown>]>([
+    ['« Tout effacer »', (d) => d.toutEffacer()],
+    ['un import', async (d) => expect(await d.importer(await d.exporter())).toMatchObject({ ok: true })],
+  ])('après %s ailleurs, refuse les écritures d’avant et n’écrit rien', async (_cas, agir) => {
+    const ouvrir = preparer();
+    const [a, b] = [ouvrir(), ouvrir()];
+    await a.enregistrerSeanceEnCours(ETAT_EN_COURS);
+    const epoque = await a.lireEpoque();
+    await agir(b);
+    const avant = [await b.lireHistorique(), await b.lireSeanceEnCours()];
+
+    await expect(a.enregistrerSeance(seance('perimee', '2026-12-28'), epoque)).rejects.toMatchObject(refus);
+    await expect(a.enregistrerSeanceEnCours({ ...ETAT_EN_COURS, statut: 'terminee' }, epoque)).rejects.toMatchObject(refus);
+    await expect(a.enregistrerSeanceEnCours(null, epoque)).rejects.toMatchObject(refus);
+    expect([await b.lireHistorique(), await b.lireSeanceEnCours()]).toEqual(avant);
+
+    const nouvelle = await a.lireEpoque();
+    expect(nouvelle).not.toBe(epoque);
+    await a.enregistrerSeance(seance('neuve', '2026-12-28'), nouvelle);
+    expect(await ids(b)).toContain('neuve');
+  });
+
+  it('donne une époque différente à chaque effacement, même depuis deux onglets à la fois', async () => {
+    const ouvrir = preparer();
+    const [a, b] = [ouvrir(), ouvrir()];
+    const vues = [await a.lireEpoque()];
+    for (const depot of [a, a, b]) {
+      await depot.toutEffacer();
+      vues.push(await depot.lireEpoque());
+    }
+    await Promise.all([a.toutEffacer(), b.toutEffacer()]);
+    vues.push(await a.lireEpoque());
+    expect(new Set(vues).size).toBe(vues.length);
+  });
+
+  it('n’exporte ni n’importe l’époque', async () => {
+    const depot = nouveau();
+    await depot.toutEffacer();
+    const epoque = await depot.lireEpoque();
+    const fichier = await depot.exporter();
+    expect(fichier).not.toContain(epoque);
+    expect(fichier).not.toContain('epoque');
+    await depot.importer(JSON.stringify({ ...JSON.parse(fichier), epoque: 'imposee' }));
+    expect(await depot.lireEpoque()).not.toBe('imposee');
   });
 
   it('ne partage aucune référence avec l\'appelant', async () => {
